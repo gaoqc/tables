@@ -170,10 +170,20 @@
   .search-clear:hover { color: var(--text); }
   .filter-pills { display: flex; gap: 6px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
   .pill {
-    padding: 3px 10px; border-radius: 999px; font-size: 12px; cursor: pointer;
+    padding: 6px 14px; border-radius: 999px; font-size: 14px; font-weight: 600; cursor: pointer;
     border: 1px solid var(--border); background: var(--surface-alt); color: var(--text-muted);
   }
   .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .search-results .section-head { font-size: 15px; }
+  .search-results .section-count { font-size: 13px; }
+  .search-results .tbl-item-head { padding: 11px 14px; }
+  .search-results .tbl-name { font-size: 15px; }
+  .search-results .tbl-meta { font-size: 13px; gap: 9px; }
+  .search-results .tbl-meta .badge { font-size: 12px; padding: 3px 8px; }
+  .search-results .data-table { font-size: 13px; }
+  .search-results .data-table th, .search-results .data-table td { padding: 9px 12px; }
+  .search-results .card-body { font-size: 13px; }
+  .search-results .code-box { font-size: 13px; }
 
   /* Highlights */
   mark.hl {
@@ -198,6 +208,8 @@
     padding: 10px 12px; font-family: var(--mono); font-size: 12px; line-height: 1.5;
     white-space: pre-wrap; word-break: break-word; overflow-x: auto; position: relative;
   }
+  .sql-keyword { color: #93c5fd; }
+  .sql-literal { color: #86efac; }
   .code-box-light {
     background: #f8fafc; color: #1e293b; border: 1px solid var(--border); border-radius: var(--radius);
     padding: 8px 10px; font-family: var(--mono); font-size: 12px; line-height: 1.5;
@@ -279,14 +291,17 @@
 
   /* Toast */
   .toast-container {
-    position: fixed; bottom: 44px; right: 16px; z-index: 200;
-    display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+    position: fixed; inset: 0; z-index: 200;
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 8px; pointer-events: none;
   }
   .toast {
-    padding: 8px 14px; border-radius: var(--radius); font-size: 12px; font-weight: 500;
+    padding: 12px 20px; border-radius: var(--radius); font-size: 14px; font-weight: 600;
     color: #fff; background: #1e293b; box-shadow: var(--shadow-md); pointer-events: auto;
-    max-width: 380px; word-break: break-word;
+    max-width: min(620px, calc(100vw - 32px)); text-align: center; word-break: break-word;
+    animation: toast-in .16s ease-out;
   }
+  @keyframes toast-in { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
   .toast.ok { background: var(--success); }
   .toast.err { background: var(--danger); }
   .toast.warn { background: var(--warning); }
@@ -421,7 +436,16 @@
         if (v === null || v === undefined || v === false) continue;
         if (k === "class") node.className = v;
         else if (k === "style" && typeof v === "object") Object.assign(node.style, v);
-        else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2).toLowerCase(), v);
+        else if (k.startsWith("on") && typeof v === "function") {
+          node.addEventListener(k.slice(2).toLowerCase(), event => {
+            if (saveInProgress) return;
+            try {
+              Promise.resolve(v(event)).catch(error => showToast(error.message, "err"));
+            } catch (error) {
+              showToast(error.message, "err");
+            }
+          });
+        }
         else if (k === "dataset" && typeof v === "object") Object.assign(node.dataset, v);
         else if (k === "value") node.value = v;
         else if (k === "checked") node.checked = Boolean(v);
@@ -545,6 +569,22 @@
   }
 
   // Highlight matching keywords using safe text nodes
+  function renderSqlCode(text, keywords = []) {
+    if (text.length > 30000) return renderHighlighted(text, keywords);
+    const words = new Set("SELECT FROM JOIN LEFT RIGHT FULL INNER OUTER ON WHERE GROUP ORDER BY HAVING UNION ALL WITH AS INSERT INTO VALUES UPDATE SET DELETE MERGE USING WHEN MATCHED CREATE ALTER TABLE INDEX PRIMARY KEY UNIQUE CONSTRAINT REFERENCES COMMENT IS NULL NOT DEFAULT ENABLE DISABLE ASC DESC LOCAL GLOBAL BEGIN END DECLARE".split(" "));
+    const node = document.createDocumentFragment();
+    let cursor = 0;
+    for (const token of tokenize(text)) {
+      const color = token.type === "STR" ? "sql-literal" : (words.has(token.upper) ? "sql-keyword" : "");
+      if (!color) continue;
+      node.appendChild(renderHighlighted(text.slice(cursor, token.start), keywords));
+      node.appendChild(el("span", { class: color }, renderHighlighted(text.slice(token.start, token.end), keywords)));
+      cursor = token.end;
+    }
+    node.appendChild(renderHighlighted(text.slice(cursor), keywords));
+    return node;
+  }
+
   function renderHighlighted(text, keywords) {
     const str = String(text ?? "");
     const frag = document.createDocumentFragment();
@@ -644,7 +684,7 @@
     const pushStmt = (endIdx) => {
       const raw = script.slice(start, endIdx).trim();
       if (raw) {
-        stmts.push({ raw, start, end: endIdx });
+        stmts.push({ raw, start, end: endIdx, sourceText: script.slice(start, endIdx) });
       }
       start = endIdx;
     };
@@ -695,10 +735,15 @@
       if (ch === "(") { parenDepth++; i++; continue; }
       if (ch === ")") {
         if (parenDepth > 0) parenDepth--;
+        else {
+          const position = getLineCol(script, i);
+          errors.push(`多余的右括号 (第 ${position.line} 行, 第 ${position.col} 列)`);
+        }
         i++; continue;
       }
       if (ch === ";" && parenDepth === 0) {
         pushStmt(i);
+        if (stmts.at(-1)?.end === i) stmts.at(-1).sourceText += ";";
         start = i + 1;
         i++; continue;
       }
@@ -716,7 +761,7 @@
       i++;
     }
 
-    if (state !== "NORMAL") {
+    if (state !== "NORMAL" && state !== "LINE_CMT") {
       const lc = getLineCol(script, unclosedStart);
       const map = { SQ: "未闭合的单引号字符串", DQ: "未闭合的双引号标识符", QQ: "未闭合的 q 引号字符串", BLK_CMT: "未闭合的块注释 /* */" };
       errors.push(`${map[state] || "词法未闭合"} (第 ${lc.line} 行, 第 ${lc.col} 列)`);
@@ -882,10 +927,10 @@
   }
 
   const CONSTRAINT_START_WORDS = new Set([
-    "NOT", "NULL", "PRIMARY", "UNIQUE", "CHECK", "REFERENCES", "CONSTRAINT", "ENABLE", "DISABLE", "NOVALIDATE", "VALIDATE", "DEFERRABLE", "INITIALLY", "USING", "DEFAULT", "COLLATE", "GENERATED"
+    "NOT", "NULL", "PRIMARY", "UNIQUE", "CHECK", "REFERENCES", "CONSTRAINT", "ENABLE", "DISABLE", "NOVALIDATE", "VALIDATE", "DEFERRABLE", "INITIALLY", "USING", "DEFAULT", "COLLATE", "GENERATED", "COMMENT", "AUTO_INCREMENT"
   ]);
 
-  function parseColumnDef(rawDef, ordinal) {
+  function parseColumnDef(rawDef, ordinal, mysql) {
     const tokens = tokenize(rawDef);
     if (tokens.length < 2) return null;
     const nameRaw = tokens[0].value;
@@ -917,6 +962,7 @@
     let nullable = true; // Oracle default is nullable unless NOT NULL or PK
     let hasDefault = false;
     let defaultRaw = null;
+    let comment = "";
     let inlinePk = null;
     const warnings = [];
 
@@ -932,17 +978,26 @@
         if (t.type === "WORD") {
           if (t.upper === "DEFAULT" && j + 1 < tokens.length) {
             hasDefault = true;
+            const onNull = tokens[j + 1].upper === "ON" && tokens[j + 2]?.upper === "NULL";
+            const expressionStart = j + (onNull ? 3 : 1);
+            if (onNull) {
+              nullable = null;
+              warnings.push(`字段 ${name} 使用 DEFAULT ON NULL，请核对必填约束`);
+            }
             const defStart = tokens[j + 1].start;
-            let k = j + 1, kd = 0;
+            let k = expressionStart, kd = 0;
             let defEnd = rawDef.length;
             while (k < tokens.length) {
               const kt = tokens[k];
               if (kt.value === "(") kd++;
               else if (kt.value === ")") { if (kd > 0) kd--; }
-              else if (kd === 0 && kt.type === "WORD" && CONSTRAINT_START_WORDS.has(kt.upper) && kt.upper !== "NULL") {
+              else if (kd === 0 && kt.type === "WORD" && (
+                (CONSTRAINT_START_WORDS.has(kt.upper) && kt.upper !== "NULL") ||
+                (mysql && kt.upper === "ON" && tokens[k + 1]?.upper === "UPDATE")
+              )) {
                 defEnd = kt.start;
                 break;
-              } else if (kd === 0 && kt.type === "WORD" && kt.upper === "NULL" && k > j + 1) {
+              } else if (kd === 0 && kt.type === "WORD" && kt.upper === "NULL" && k > expressionStart) {
                 defEnd = kt.start;
                 break;
               }
@@ -950,6 +1005,11 @@
             }
             defaultRaw = rawDef.slice(defStart, defEnd).trim();
             j = k;
+            continue;
+          }
+          if (t.upper === "COMMENT" && tokens[j + 1]?.type === "STR") {
+            comment = decodeOracleString(tokens[j + 1].value);
+            j += 2;
             continue;
           }
           if (t.upper === "NOT" && tokens[j + 1] && tokens[j + 1].upper === "NULL") {
@@ -979,6 +1039,7 @@
           }
           if (t.upper === "DISABLE") {
             nullable = null;
+            if (inlinePk) inlinePk.status = "DISABLED";
             warnings.push(`字段 ${name} 包含 DISABLE 约束，必填状态标记为未知`);
           }
         }
@@ -989,7 +1050,7 @@
     return {
       field: {
         name, normalizedName, ordinal, dataTypeRaw,
-        nullable, hasDefault, defaultRaw, comment: "", definitionRaw: rawDef
+        nullable, hasDefault, defaultRaw, comment, definitionRaw: rawDef
       },
       inlinePk,
       warnings
@@ -1038,7 +1099,38 @@
     return { kind: "OTHER", name, definitionRaw: rawDef };
   }
 
-  function parseCreateTable(rawStmt, defaultSchema) {
+  function parseInlineIndex(rawDef, schema) {
+    const tokens = tokenize(rawDef);
+    const unique = tokens[0]?.upper === "UNIQUE";
+    const start = unique ? 1 : 0;
+    if (!["KEY", "INDEX"].includes(tokens[start]?.upper)) return null;
+
+    const name = tokens[start + 1];
+    if (!name || !["WORD", "IDENT_Q"].includes(name.type)) return { warning: "内联索引缺少可识别的名称" };
+    const open = tokens[start + 2];
+    if (open?.value !== "(") return { warning: `无法识别内联索引 ${name.value} 的列定义` };
+    const close = findMatchingParen(rawDef, open.start);
+    if (close < 0) return { warning: `内联索引 ${name.value} 的括号未闭合` };
+
+    const orderedExpressions = splitTopLevelCommas(rawDef.slice(open.end, close)).map((raw, i) => {
+      const parts = tokenize(raw);
+      const sort = parts.length > 1 && ["ASC", "DESC"].includes(parts.at(-1).upper) ? parts.at(-1) : null;
+      const column = parts[0];
+      const isColumn = column && ["WORD", "IDENT_Q"].includes(column.type) &&
+        ((parts.length - Number(Boolean(sort))) === 1 || /^\s*\(\d+\)\s*$/.test(raw.slice(column.end, sort?.start)));
+      return {
+        expression: raw.slice(0, sort?.start).trim(),
+        columnNormalized: isColumn ? normalizeIdent(column.value) : null,
+        ordinal: i + 1,
+        direction: sort?.upper || "ASC"
+      };
+    });
+    if (!orderedExpressions.length) return { warning: `内联索引 ${name.value} 没有列定义` };
+    return { index: { name: displayIdent(name.value), schema, unique, indexType: "BTREE",
+      orderedExpressions, locality: "未指定", definitionRaw: rawDef, parseStatus: "ok" } };
+  }
+
+  function parseCreateTable(rawStmt, defaultSchema, mysqlScript = false) {
     const warnings = [];
     const tokens = tokenize(rawStmt);
     let idx = 0;
@@ -1054,8 +1146,20 @@
     if (!q.raw) return { error: "未能识别 CREATE TABLE 表名" };
     const tableInfo = parseQualifiedName(q.raw, defaultSchema);
 
-    // Check CTAS
     const restAfterName = tokens.slice(q.nextIdx);
+    if (restAfterName[0]?.upper === "LIKE") {
+      const source = readQualifiedFromTokens(restAfterName, 1);
+      if (!source.raw || source.nextIdx !== restAfterName.length) {
+        return { error: "无法解析 CREATE TABLE … LIKE 的源表名" };
+      }
+      return {
+        table: { ...tableInfo, comment: "", parseStatus: "partial" },
+        fields: [], primaryKeys: [], indexes: [], warnings: [],
+        likeSource: parseQualifiedName(source.raw, defaultSchema)
+      };
+    }
+
+    // Check CTAS
     if (restAfterName.length > 0 && restAfterName[0].upper === "AS") {
       return {
         table: { ...tableInfo, comment: "", parseStatus: "partial" },
@@ -1064,7 +1168,7 @@
       };
     }
 
-    const openIdx = rawStmt.indexOf("(", tokens[q.nextIdx - 1].end);
+    const openIdx = restAfterName[0]?.value === "(" ? restAfterName[0].start : -1;
     if (openIdx === -1) {
       return {
         table: { ...tableInfo, comment: "", parseStatus: "partial" },
@@ -1079,12 +1183,25 @@
     }
 
     const body = rawStmt.slice(openIdx + 1, closeIdx);
+    const options = tokenize(rawStmt.slice(closeIdx + 1));
+    const mysql = mysqlScript || options.some(token => ["ENGINE", "CHARSET"].includes(token.upper));
+    const commentAt = mysql ? options.findIndex(token => token.upper === "COMMENT") : -1;
+    const commentToken = commentAt >= 0 ? options[commentAt + (options[commentAt + 1]?.value === "=" ? 2 : 1)] : null;
+    const tableComment = commentToken?.type === "STR" ? decodeOracleString(commentToken.value) : "";
     const items = splitTopLevelCommas(body);
+    const indexes = [];
     const fields = [];
+    const fieldNames = new Set();
     const primaryKeys = [];
     let ordinal = 1;
 
     for (const item of items) {
+      const inline = mysql ? parseInlineIndex(item, tableInfo.schema) : null;
+      if (inline) {
+        if (inline.index) indexes.push(inline.index);
+        else warnings.push(inline.warning);
+        continue;
+      }
       const tc = parseTableConstraint(item);
       if (tc) {
         if (tc.kind === "PK") {
@@ -1100,10 +1217,15 @@
         }
         continue;
       }
-      const col = parseColumnDef(item, ordinal);
+      const col = parseColumnDef(item, ordinal, mysql);
       if (col) {
+        if (fieldNames.has(col.field.normalizedName)) {
+          warnings.push(`重复字段 ${col.field.name}`);
+          continue;
+        }
+        fieldNames.add(col.field.normalizedName);
         fields.push(col.field);
-        if (col.inlinePk) primaryKeys.push({ ...col.inlinePk, usingIndexName: null, status: "ENABLED" });
+        if (col.inlinePk) primaryKeys.push({ ...col.inlinePk, usingIndexName: null, status: col.inlinePk.status || "ENABLED" });
         if (col.warnings.length) warnings.push(...col.warnings);
         ordinal++;
       } else {
@@ -1113,15 +1235,15 @@
 
     // Apply PK implied NOT NULL
     for (const pk of primaryKeys) {
-      if (pk.status === "DISABLED") continue;
       for (const colRef of pk.orderedColumns) {
         const f = fields.find(x => x.normalizedName === colRef.normalizedName);
-        if (f && f.nullable !== false) f.nullable = false;
+        if (f && f.nullable !== false) f.nullable = pk.status === "DISABLED" ? null : false;
       }
     }
 
     return {
-      table: { ...tableInfo, comment: "", parseStatus: warnings.length ? "partial" : "ok" },
+      table: { ...tableInfo, comment: tableComment, parseStatus: warnings.length ? "partial" : "ok" },
+      indexes,
       fields,
       primaryKeys,
       warnings
@@ -1136,7 +1258,7 @@
       const q = readQualifiedFromTokens(tokens, 3);
       if (!q.raw || !tokens[q.nextIdx] || tokens[q.nextIdx].upper !== "IS") return null;
       const valTok = tokens[q.nextIdx + 1];
-      if (!valTok) return null;
+      if (!valTok || (valTok.type !== "STR" && valTok.upper !== "NULL")) return null;
       const val = decodeOracleString(valTok.value);
       return { kind: "COMMENT_TABLE", table: parseQualifiedName(q.raw, defaultSchema), comment: val === null ? "" : val };
     }
@@ -1144,10 +1266,10 @@
       const q = readQualifiedFromTokens(tokens, 3);
       if (!q.raw || !tokens[q.nextIdx] || tokens[q.nextIdx].upper !== "IS") return null;
       const valTok = tokens[q.nextIdx + 1];
-      if (!valTok) return null;
+      if (!valTok || (valTok.type !== "STR" && valTok.upper !== "NULL")) return null;
       const val = decodeOracleString(valTok.value);
       // Split last dot as column
-      const lastDot = q.raw.lastIndexOf(".");
+      const lastDot = tokenize(q.raw).filter(token => token.type === "SYM" && token.value === ".").at(-1)?.start ?? -1;
       if (lastDot === -1) return null;
       const tblPart = q.raw.slice(0, lastDot);
       const colPart = q.raw.slice(lastDot + 1);
@@ -1272,23 +1394,83 @@
     };
   }
 
-  function parseDdlBatch(script, defaultSchema = "") {
+  function tableIdentity(table) {
+    return JSON.stringify([table.normalizedSchema, table.normalizedName]);
+  }
+
+  function getStoredTableStructure(databaseId, source) {
+    const table = state.tables.find(item => item.databaseId === databaseId &&
+      tableIdentity(item) === tableIdentity(source));
+    if (!table) return null;
+    return {
+      table,
+      fields: state.fields.filter(field => field.tableId === table.id),
+      primaryKeys: state.primaryKeys.filter(key => key.tableId === table.id),
+      indexes: state.indexes.filter(index => index.tableId === table.id)
+    };
+  }
+
+  function resolveLikeStructure(target, source) {
+    const reference = target.likeSource;
+    const label = reference.schema ? `${reference.schema}.${reference.name}` : reference.name;
+    if (tableIdentity(reference) === tableIdentity(target.table)) {
+      target.warnings.push("LIKE 的源表和目标表相同，无法复制结构");
+      return;
+    }
+    if (!source) {
+      target.warnings.push(`未找到 LIKE 源表「${label}」。请在同批脚本中将源表定义放在此语句之前，或先导入源表。`);
+      return;
+    }
+    if (source.table.parseStatus !== "ok" || !source.fields.length) {
+      target.warnings.push(`LIKE 源表「${label}」没有完整的字段定义，无法复制结构`);
+      return;
+    }
+
+    target.fields = source.fields.map(({ id, tableId, ...field }) => ({ ...field }));
+    target.primaryKeys = source.primaryKeys.map(({ id, tableId, orderedColumns, ...key }) => ({
+      ...key, orderedColumns: orderedColumns.map(({ fieldId, ...column }) => ({ ...column }))
+    }));
+    target.indexes = (source.indexes || []).map(({ id, tableId, orderedExpressions, ...index }) => ({
+      ...index, schema: target.table.schema,
+      orderedExpressions: orderedExpressions.map(expression => ({ ...expression }))
+    }));
+    target.table.comment = source.table.comment;
+    target.table.parseStatus = "ok";
+    target.likeSourceLabel = label;
+  }
+
+  function parseDdlBatch(script, defaultSchema = "", findStoredSource = () => null) {
     const { stmts, errors } = splitStatements(script);
     const results = [];
-    for (let i = 0; i < stmts.length; i++) {
-      const raw = stmts[i].raw;
-      const tokens = tokenize(raw);
+    const previousCreates = new Map();
+    const prepared = stmts.map(stmt => ({ ...stmt, tokens: tokenize(stmt.raw) }));
+    const mysql = prepared.some(({ tokens }) => tokens[0]?.upper === "SET" && tokens[1]?.upper === "NAMES");
+    for (let i = 0; i < prepared.length; i++) {
+      const { raw, tokens } = prepared[i];
       if (!tokens.length) continue;
       const head = tokens[0].upper || "";
 
+      if (head === "SET" && tokens[1]?.upper === "NAMES") continue;
+      if (["INSERT", "UPDATE", "DELETE", "MERGE", "REPLACE"].includes(head)) {
+        results.push({ ordinal: i, rawText: raw, type: "DML", operation: head,
+          warnings: ["数据操作语句，仅保留原文，不影响表结构。"] });
+        continue;
+      }
       if (head === "CREATE") {
         const isTable = tokens.slice(1, 6).some(t => t.upper === "TABLE");
         const isIndex = tokens.slice(1, 5).some(t => t.upper === "INDEX");
         if (isTable) {
-          const res = parseCreateTable(raw, defaultSchema);
+          const res = parseCreateTable(raw, defaultSchema, mysql);
           if (res && res.error) {
             results.push({ ordinal: i, rawText: raw, type: "ERROR", error: res.error, warnings: [] });
           } else if (res) {
+            if (res.likeSource) {
+              const sourceId = tableIdentity(res.likeSource);
+              const source = previousCreates.has(sourceId) ? previousCreates.get(sourceId) : findStoredSource(res.likeSource);
+              resolveLikeStructure(res, source);
+            }
+            const identity = tableIdentity(res.table);
+            previousCreates.set(identity, previousCreates.has(identity) ? null : res);
             results.push({ ordinal: i, rawText: raw, type: "CREATE_TABLE", ...res });
           } else {
             results.push({ ordinal: i, rawText: raw, type: "UNKNOWN", warnings: ["无法识别的 CREATE TABLE 语句"] });
@@ -1321,6 +1503,12 @@
       }
       results.push({ ordinal: i, rawText: raw, type: "UNKNOWN", warnings: ["未识别的语句类型，已保留原文"] });
     }
+    for (const result of results) {
+      const source = stmts[result.ordinal];
+      const start = source.start + script.slice(source.start, source.end).search(/\S/);
+      result.position = getLineCol(script, start);
+      result.sourceText = source.sourceText;
+    }
     return { results, lexErrors: errors };
   }
 
@@ -1328,8 +1516,16 @@
   // 3. SQL Splitter & Reference Extractor
   // =========================================================================
   function splitSqlBatch(script) {
-    const { stmts } = splitStatements(script);
-    return stmts.map(s => s.raw).filter(Boolean);
+    const { stmts, errors } = splitStatements(script);
+    if (errors.length) return { statements: [script], warning: errors.join("；") + "。将整个脚本保存为一条。" };
+    const containsPlsql = stmts.some(statement => {
+      const words = tokenize(statement.raw).slice(0, 10).map(token => token.upper);
+      return ["DECLARE", "BEGIN"].includes(words[0]) ||
+        ((words[0] === "CREATE" || words[0] === "WITH") &&
+         words.slice(1).some(word => ["PROCEDURE", "FUNCTION", "PACKAGE", "TRIGGER", "TYPE"].includes(word)));
+    });
+    return containsPlsql ? { statements: [script], warning: "检测到 PL/SQL，将整个脚本保存为一条。" } :
+      { statements: stmts.map(statement => statement.raw).filter(Boolean), warning: "" };
   }
 
   function extractSqlTableRefs(sqlText, defaultSchema = "") {
@@ -1368,7 +1564,7 @@
       if (["DUAL", "SELECT", "LATERAL", "TABLE", "UNNEST", "SET", "WHERE", "VALUES"].includes(upper)) return;
       const info = parseQualifiedName(raw, defaultSchema);
       if (!info.normalizedName) return;
-      if (!info.normalizedSchema && cteNames.has(info.normalizedName)) return;
+        if (cteNames.has(info.normalizedName) && !parseQualifiedName(raw).normalizedSchema) return;
       const key = `${info.normalizedSchema}.${info.normalizedName}`;
       if (!refs.has(key)) refs.set(key, info);
     };
@@ -1423,13 +1619,15 @@
   // 4. Data State, IndexedDB & JSON Dual Storage
   // =========================================================================
   let idb = null;
-  let idbAvailable = true;
   let dirHandle = null;
   let syncBaselineHash = null;
   let syncInProgress = false;
   let syncPending = false;
-  let lastSyncError = null;
   let lastAutoBackupDate = null;
+  let committedDataset = null;
+  let saveInProgress = false;
+  let modalOpener = null;
+  const datasetCollections = STORES.filter(name => name !== "metadata" && name !== "settings");
 
   const state = {
     metadata: null,
@@ -1450,6 +1648,8 @@
     tablePage: 1,
     fieldPage: 1,
     sqlPage: 1,
+    tableMgrPage: 1,
+    sqlMgrPage: 1,
     tableMgrSchema: "ALL",
     tableMgrSearch: "",
     sqlMgrSearch: ""
@@ -1500,7 +1700,7 @@
       sqls: state.sqls,
       relations: state.relations,
       ddlStatements: state.ddlStatements,
-      settings: { ...state.settings }
+      settings: { ...state.settings, selectedDatabase: "ALL" }
     };
     const bodyStr = JSON.stringify({ ...payload, metadata: { ...payload.metadata, contentHash: "" } });
     payload.metadata.contentHash = simpleHash(bodyStr);
@@ -1510,7 +1710,6 @@
   function openIdb() {
     return new Promise((resolve, reject) => {
       if (!window.indexedDB) {
-        idbAvailable = false;
         reject(new Error("浏览器不支持 IndexedDB"));
         return;
       }
@@ -1542,15 +1741,6 @@
     });
   }
 
-  async function idbGetAll(storeName) {
-    return new Promise((resolve, reject) => {
-      const tx = idb.transaction(storeName, "readonly");
-      const req = tx.objectStore(storeName).getAll();
-      req.onsuccess = () => resolve(req.result || []);
-      req.onerror = () => reject(req.error);
-    });
-  }
-
   async function idbGetLocal(key) {
     if (!idb) return null;
     return new Promise((resolve) => {
@@ -1576,98 +1766,124 @@
   }
 
   async function loadFromIdb() {
-    const metaRows = await idbGetAll("metadata");
-    const meta = metaRows.find(r => r.key === "main");
-    if (!meta) {
-      const empty = createEmptyDataset();
-      Object.assign(state, empty);
+    const tx = idb.transaction(STORES, "readonly");
+    const rows = await Promise.all(STORES.map(name => new Promise((resolve, reject) => {
+      const request = tx.objectStore(name).getAll();
+      request.onsuccess = () => resolve([name, request.result]);
+      request.onerror = () => reject(request.error);
+    })));
+    const stores = Object.fromEntries(rows);
+    const metadata = stores.metadata.find(row => row.key === "main")?.value;
+    if (!metadata) {
+      Object.assign(state, createEmptyDataset());
       await persistToIdb(false);
       return;
     }
-    state.metadata = meta.value;
-    state.databases = await idbGetAll("databases");
-    state.tables = await idbGetAll("tables");
-    state.fields = await idbGetAll("fields");
-    state.primaryKeys = await idbGetAll("primaryKeys");
-    state.indexes = await idbGetAll("indexes");
-    state.sqls = await idbGetAll("sqls");
-    state.relations = await idbGetAll("relations");
-    state.ddlStatements = await idbGetAll("ddlStatements");
-    const settingRows = await idbGetAll("settings");
-    const mainSet = settingRows.find(r => r.key === "main");
-    if (mainSet && mainSet.value) state.settings = { ...state.settings, ...mainSet.value };
-    if (!state.databases.length) {
-      const ts = nowIso();
-      state.databases.push({ id: uid("db"), name: "默认数据库", dialect: "ORACLE", defaultSchema: "", createdAt: ts, updatedAt: ts });
+    state.metadata = metadata;
+    const order = stores.metadata.find(row => row.key === "collectionOrder")?.value;
+    for (const name of datasetCollections) {
+      const ranks = new Map((order?.[name] || []).map((id, index) => [id, index]));
+      state[name] = ranks.size ? stores[name].sort((a, b) => (ranks.get(a.id) ?? Infinity) - (ranks.get(b.id) ?? Infinity)) : stores[name];
+    }
+    state.settings = { ...state.settings, ...stores.settings.find(row => row.key === "main")?.value };
+    const savedEnvelope = stores.metadata.find(row => row.key === "snapshotEnvelope")?.value;
+    if (savedEnvelope) {
+      committedDataset = Object.fromEntries(Object.keys(savedEnvelope).map(key => [key,
+        datasetCollections.includes(key) ? state[key] : savedEnvelope[key]]));
+      committedDataset = structuredClone(committedDataset);
+    } else {
+      committedDataset = structuredClone(exportDatasetObject());
+    }
+
+    const knownIds = new Set(state.databases.map(db => db.id));
+    const missingIds = new Set(state.tables.map(table => table.databaseId).filter(id => !knownIds.has(id)));
+    if (!state.databases.length || missingIds.size) {
+      const repairIds = new Map();
+      const template = createEmptyDataset().databases[0];
+      if (!missingIds.size) missingIds.add("");
+      for (const oldId of missingIds) {
+        const id = oldId || uid("db");
+        const name = state.databases.length ? `恢复分组 (${id})` : template.name;
+        state.databases.push({ ...template, id, name });
+        repairIds.set(oldId, id);
+      }
+      for (const table of state.tables) {
+        if (repairIds.has(table.databaseId)) table.databaseId = repairIds.get(table.databaseId);
+      }
+      for (const sql of state.sqls) {
+        if (sql.databaseId != null && repairIds.has(sql.databaseId)) sql.databaseId = repairIds.get(sql.databaseId);
+      }
+      await persistToIdb(true);
     }
   }
 
-  async function persistToIdb(bumpRevision = true) {
-    if (bumpRevision) {
-      const prevRevId = state.metadata.revisionId;
-      state.metadata = {
-        ...state.metadata,
-        revision: (state.metadata.revision || 0) + 1,
-        parentRevisionId: prevRevId,
-        revisionId: uid("rev"),
-        updatedAt: nowIso()
-      };
-    }
-    const bodyForHash = JSON.stringify({
-      metadata: { ...state.metadata, contentHash: "" },
-      databases: state.databases,
-      tables: state.tables,
-      fields: state.fields,
-      primaryKeys: state.primaryKeys,
-      indexes: state.indexes,
-      sqls: state.sqls,
-      relations: state.relations,
-      ddlStatements: state.ddlStatements,
-      settings: state.settings
-    });
-    state.metadata.contentHash = simpleHash(bodyForHash);
-
-    if (!idb) {
-      updateStatusBar("会话模式 (IndexedDB 不可用)", "err");
-      return;
-    }
-
-    const writeFn = () => new Promise((resolve, reject) => {
-      const tx = idb.transaction(STORES, "readwrite");
-      tx.objectStore("metadata").put({ key: "main", value: state.metadata });
-      tx.objectStore("settings").put({ key: "main", value: state.settings });
-
-      const replaceStore = (name, arr) => {
-        const s = tx.objectStore(name);
-        s.clear();
-        for (const item of arr) s.put(item);
-      };
-      replaceStore("databases", state.databases);
-      replaceStore("tables", state.tables);
-      replaceStore("fields", state.fields);
-      replaceStore("primaryKeys", state.primaryKeys);
-      replaceStore("indexes", state.indexes);
-      replaceStore("sqls", state.sqls);
-      replaceStore("relations", state.relations);
-      replaceStore("ddlStatements", state.ddlStatements);
-
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error || new Error("IndexedDB 写入失败"));
-    });
-
+  async function persistToIdb(bumpRevision = true, { protect = false, restored = null } = {}) {
+    if (saveInProgress) throw new Error("正在保存，请稍候再试");
+    saveInProgress = true;
+    const previous = committedDataset;
     try {
-      if (navigator.locks && navigator.locks.request) {
-        await navigator.locks.request("db_table_manager_write", writeFn);
-      } else {
-        await writeFn();
+      if (bumpRevision) {
+        state.metadata = {
+          ...state.metadata,
+          revision: state.metadata.revision + 1,
+          parentRevisionId: state.metadata.revisionId,
+          revisionId: uid("rev"),
+          updatedAt: nowIso()
+        };
       }
-      updateStatusBar(`已保存 (Rev ${state.metadata.revision})`, "ok");
-      if (bumpRevision && dirHandle) {
-        scheduleJsonSync();
+      const snapshot = structuredClone(restored || exportDatasetObject());
+      if (previous && (protect || (bumpRevision && snapshot.settings.backupEnabled &&
+          previous.tables.length + previous.sqls.length > 0 &&
+          lastAutoBackupDate !== new Date().toLocaleDateString("sv-SE")))) {
+        const saved = await writeBackupSnapshot(protect ? "protected" : "auto", previous);
+        if (protect && !saved && !window.confirm("未能创建变更前备份。确定继续替换当前数据？")) {
+          throw new Error("已取消变更，当前数据已保留");
+        }
       }
-    } catch (e) {
-      updateStatusBar(`保存失败: ${e.message}`, "err");
-      showToast("IndexedDB 保存失败: " + e.message, "err");
+
+      if (idb) {
+        await new Promise((resolve, reject) => {
+          const tx = idb.transaction(STORES, "readwrite");
+          const metaStore = tx.objectStore("metadata");
+          const current = metaStore.get("main");
+          let conflict = false;
+          tx.oncomplete = resolve;
+          tx.onabort = () => reject(new Error(conflict ? "数据已在另一标签页修改，请刷新后重试" :
+            (tx.error?.message || "IndexedDB 写入失败")));
+          current.onsuccess = () => {
+            if ((current.result?.value?.revisionId || null) !== (previous?.metadata.revisionId || null)) {
+              conflict = true;
+              tx.abort();
+              return;
+            }
+            metaStore.put({ key: "main", value: snapshot.metadata });
+            metaStore.put({ key: "snapshotEnvelope", value: Object.fromEntries(Object.entries(snapshot)
+              .map(([key, value]) => [key, datasetCollections.includes(key) ? null : value])) });
+            metaStore.put({ key: "collectionOrder", value: Object.fromEntries(
+              datasetCollections.map(name => [name, snapshot[name].map(item => item.id)])) });
+            tx.objectStore("settings").put({ key: "main", value: snapshot.settings });
+            for (const name of datasetCollections) {
+              const store = tx.objectStore(name);
+              store.clear();
+              for (const item of snapshot[name]) store.put(item);
+            }
+          };
+        });
+      }
+      const selectedDatabase = state.settings.selectedDatabase;
+      Object.assign(state, structuredClone(snapshot));
+      state.settings.selectedDatabase = selectedDatabase;
+      committedDataset = snapshot;
+      if (idb) updateStatusBar(`已保存 (Rev ${snapshot.metadata.revision})`, "ok");
+      else updateStatusBar("临时会话，请导出 JSON", "err");
+      if (!idb) showToast("本次变更仅保存在临时会话，请导出 JSON", "warn");
+      if (bumpRevision && idb && dirHandle) scheduleJsonSync();
+    } catch (error) {
+      if (previous) Object.assign(state, structuredClone(previous));
+      updateStatusBar(error.message, "err");
+      throw error;
+    } finally {
+      saveInProgress = false;
     }
   }
 
@@ -1692,19 +1908,30 @@
     return { dbdataDir, backupDir };
   }
 
-  async function writeBackupSnapshot(reason = "auto") {
-    if (!dirHandle) return false;
+  async function writeBackupSnapshot(reason = "auto", snapshot = committedDataset) {
+    if (!dirHandle || !snapshot) return false;
     try {
       const perm = await dirHandle.queryPermission({ mode: "readwrite" });
       if (perm !== "granted") return false;
       const { backupDir } = await ensureBackupSubdirs();
-      const fname = `db-data-${formatTimestamp()}.json`;
+      const prefix = reason === "auto" ? "db-data-auto" : "db-data";
+      const fname = `${prefix}-${formatTimestamp()}-${uid("backup").slice(-12)}.json`;
       const fh = await backupDir.getFileHandle(fname, { create: true });
       const w = await fh.createWritable();
-      await w.write(JSON.stringify(exportDatasetObject(), null, 2));
+      await w.write(JSON.stringify(snapshot, null, 2));
       await w.close();
       if (reason === "auto") {
-        lastAutoBackupDate = new Date().toISOString().slice(0, 10);
+        lastAutoBackupDate = new Date().toLocaleDateString("sv-SE");
+        const files = [];
+        for await (const [name, handle] of backupDir.entries()) {
+          if (handle.kind === "file" && /^db-data-auto-.*\.json$/.test(name)) {
+            files.push([name, (await handle.getFile()).lastModified]);
+          }
+        }
+        files.sort((a, b) => b[1] - a[1]);
+        for (const [name] of files.slice(Math.max(1, snapshot.settings.backupRetention || 7))) {
+          await backupDir.removeEntry(name);
+        }
         await idbSetLocal("lastAutoBackupDate", lastAutoBackupDate);
       }
       return true;
@@ -1716,67 +1943,106 @@
 
   function scheduleJsonSync() {
     syncPending = true;
+    updateStatusBar(null, null, "待同步", "warn");
     if (syncInProgress) return;
     setTimeout(() => performJsonSync(), 300);
   }
 
-  async function performJsonSync() {
-    if (!dirHandle) {
-      updateStatusBar(null, null, "未绑定 (可手动导出)", "warn");
+  async function readDiskDataset(directory) {
+    let handle;
+    try {
+      handle = await directory.getFileHandle("db-data.json");
+    } catch (error) {
+      if (error.name === "NotFoundError") return null;
+      throw error;
+    }
+    const file = await handle.getFile();
+    if (file.size > MAX_JSON_SIZE) throw new Error("磁盘 JSON 超过 100 MiB");
+    const snapshot = JSON.parse(await file.text());
+    validateDatasetJson(snapshot);
+    return snapshot;
+  }
+
+  function performJsonSync(options) {
+    if (navigator.locks?.request) {
+      return navigator.locks.request("db-table-manager-json-sync", () => syncJsonUnderLock(options));
+    }
+    return syncJsonUnderLock(options);
+  }
+
+  async function syncJsonUnderLock({ allowCreate = false, replaceDiskHash = null } = {}) {
+    if (!idb || !dirHandle) {
+      updateStatusBar(null, null, "请使用手动导出 JSON", "warn");
       return;
     }
     if (syncInProgress) return;
     syncInProgress = true;
     syncPending = false;
-    lastSyncError = null;
-    updateStatusBar(null, null, "正在同步...", "warn");
+    updateStatusBar(null, null, "正在检查磁盘版本…", "warn");
 
     try {
-      const perm = await dirHandle.queryPermission({ mode: "readwrite" });
-      if (perm !== "granted") {
+      if (await dirHandle.queryPermission({ mode: "readwrite" }) !== "granted") {
         updateStatusBar(null, null, "需要重新授权目录", "warn");
-        syncInProgress = false;
         return;
       }
       const { dbdataDir } = await ensureBackupSubdirs();
+      const disk = await readDiskDataset(dbdataDir);
+      const payload = committedDataset;
+      const currentRevision = await new Promise((resolve, reject) => {
+        const req = idb.transaction("metadata").objectStore("metadata").get("main");
+        req.onsuccess = () => resolve(req.result?.value?.revisionId);
+        req.onerror = () => reject(req.error);
+      });
+      if (currentRevision !== payload.metadata.revisionId) {
+        throw new Error("本地数据已在另一标签页更新，请刷新后同步");
+      }
+      if (!replaceDiskHash) syncBaselineHash = await idbGetLocal("syncBaselineHash");
+      const diskHash = disk?.metadata.contentHash;
+      const localHash = payload.metadata.contentHash;
 
-      // Check existing disk file baseline
-      try {
-        const existingFh = await dbdataDir.getFileHandle("db-data.json");
-        const file = await existingFh.getFile();
-        const txt = await file.text();
-        if (txt.trim()) {
-          const diskObj = JSON.parse(txt);
-          const diskHash = diskObj?.metadata?.contentHash;
-          if (syncBaselineHash && diskHash && diskHash !== syncBaselineHash) {
-            updateStatusBar(null, null, "检测到磁盘冲突，已暂停覆盖", "err");
-            showConflictModal(diskObj);
-            syncInProgress = false;
-            return;
-          }
+      if (!disk && !allowCreate) {
+        updateStatusBar(null, null, "磁盘无 JSON，等待确认创建", "warn");
+        if (document.getElementById("modalRoot").firstChild) return;
+        showModal({
+          title: "创建 db-data.json",
+          body: el("p", {}, "将在已授权目录中写入当前已保存的数据。"),
+          footer: [el("button", { class: "btn", onClick: closeModal }, "取消"),
+            el("button", { class: "btn btn-primary", onClick: () => {
+              closeModal();
+              return performJsonSync({ allowCreate: true });
+            } }, "确认创建")]
+        });
+        return;
+      }
+
+      if (replaceDiskHash && diskHash !== replaceDiskHash) throw new Error("磁盘版本已变更，请重新检查");
+      if (disk && diskHash !== localHash && diskHash !== replaceDiskHash &&
+          (!syncBaselineHash || diskHash !== syncBaselineHash ||
+           disk.metadata.datasetId !== payload.metadata.datasetId)) {
+        updateStatusBar(null, null, "存在不同的磁盘版本，等待选择", "warn");
+        if (!document.getElementById("modalRoot").firstChild) showConflictModal(disk, payload);
+        return;
+      }
+
+      if (diskHash !== localHash) {
+        if (disk && diskHash === replaceDiskHash &&
+            !await writeBackupSnapshot("disk-conflict", disk)) {
+          throw new Error("无法备份磁盘版本，已取消覆盖");
         }
-      } catch (e) {
-        // File does not exist yet - ok
+        const currentDisk = await readDiskDataset(dbdataDir);
+        if (currentDisk?.metadata.contentHash !== diskHash) {
+          throw new Error("磁盘文件已变更，请重试");
+        }
+        const fh = await dbdataDir.getFileHandle("db-data.json", { create: true });
+        const writer = await fh.createWritable();
+        await writer.write(JSON.stringify(payload, null, 2));
+        await writer.close();
       }
-
-      // Daily first auto backup
-      const today = new Date().toISOString().slice(0, 10);
-      if (state.settings.backupEnabled && lastAutoBackupDate !== today && state.tables.length + state.sqls.length > 0) {
-        await writeBackupSnapshot("auto");
-      }
-
-      const payload = exportDatasetObject();
-      const fh = await dbdataDir.getFileHandle("db-data.json", { create: true });
-      const w = await fh.createWritable();
-      await w.write(JSON.stringify(payload, null, 2));
-      await w.close();
-
-      syncBaselineHash = payload.metadata.contentHash;
-      await idbSetLocal("syncBaselineHash", syncBaselineHash);
+      syncBaselineHash = localHash;
+      await idbSetLocal("syncBaselineHash", localHash);
       updateStatusBar(null, null, `已同步 (Rev ${payload.metadata.revision})`, "ok");
-    } catch (e) {
-      lastSyncError = e.message;
-      updateStatusBar(null, null, `同步失败: ${e.message}`, "err");
+    } catch (error) {
+      updateStatusBar(null, null, `待同步 · ${error.message}`, "err");
     } finally {
       syncInProgress = false;
       if (syncPending) setTimeout(() => performJsonSync(), 400);
@@ -1784,99 +2050,126 @@
   }
 
   async function bindDirectory() {
-    if (!window.showDirectoryPicker) {
-      showModal({
-        title: "浏览器限制提示",
-        size: "sm",
-        body: el("div", {},
-          el("div", { class: "warn-box" }, "当前浏览器环境（或 file:// 策略）不支持 File System Access API。"),
-          el("p", {}, "已自动降级为 IndexedDB 本地存储 + 手动导出/导入 JSON 模式。请前往「备份恢复」页面导出 db-data.json 并手动放入同级 dbdata/ 目录。")
-        ),
-        footer: el("button", { class: "btn btn-primary", onClick: closeModal }, "知道了")
-      });
+    if (!window.showDirectoryPicker || !idb) {
+      showToast("当前环境无法自动同步，请在备份恢复中手动导入或导出 JSON。", "warn");
       return;
     }
     try {
+      if (dirHandle && await dirHandle.queryPermission({ mode: "readwrite" }) === "prompt" &&
+          await dirHandle.requestPermission({ mode: "readwrite" }) === "granted") {
+        await performJsonSync();
+        return;
+      }
       const handle = await window.showDirectoryPicker({ mode: "readwrite" });
+      if (syncInProgress) throw new Error("正在同步，请稍候再绑定目录");
+      if (!dirHandle || !await handle.isSameEntry(dirHandle)) {
+        syncBaselineHash = null;
+        await idbSetLocal("syncBaselineHash", null);
+      }
       dirHandle = handle;
       await idbSetLocal("dirHandle", handle);
-      showToast("已绑定目录，正在同步 dbdata/db-data.json", "ok");
       await performJsonSync();
-    } catch (e) {
-      if (e.name !== "AbortError") {
-        showToast("目录绑定失败: " + e.message, "err");
-      }
+    } catch (error) {
+      if (error.name !== "AbortError") showToast("目录绑定失败 · " + error.message, "err");
     }
   }
 
   function validateDatasetJson(obj) {
-    if (!obj || typeof obj !== "object") throw new Error("JSON 根节点必须是对象");
-    if (!obj.metadata || typeof obj.metadata !== "object") throw new Error("缺少 metadata 字段");
-    const sv = obj.metadata.schemaVersion;
-    if (typeof sv !== "number") throw new Error("缺少有效的 schemaVersion");
-    if (sv > SCHEMA_VERSION) throw new Error(`未知未来版本 (schemaVersion=${sv})，拒绝覆盖现有数据`);
-    const requiredArrays = ["databases", "tables", "fields", "primaryKeys", "indexes", "sqls", "relations", "ddlStatements"];
-    for (const k of requiredArrays) {
-      if (!Array.isArray(obj[k])) throw new Error(`缺少数组集合: ${k}`);
+    const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
+    const isText = value => typeof value === "string" && value.length > 0;
+    const requireValid = (valid, message) => { if (!valid) throw new Error(message); };
+    requireValid(isObject(obj) && isObject(obj.metadata), "缺少有效的 metadata");
+    requireValid(Object.keys(obj).every(key => STORES.includes(key)), "JSON 包含未知的顶层属性");
+    const meta = obj.metadata;
+    requireValid(meta.schemaVersion === SCHEMA_VERSION, "不支持此 JSON 格式版本");
+    requireValid(isText(meta.datasetId) && isText(meta.revisionId) && Number.isSafeInteger(meta.revision) &&
+      meta.revision >= 1 && (meta.parentRevisionId === null || isText(meta.parentRevisionId)) &&
+      isText(meta.updatedAt) && Number.isFinite(Date.parse(meta.updatedAt)), "缺少有效的修订信息");
+    const ids = {};
+    for (const name of datasetCollections) {
+      requireValid(Array.isArray(obj[name]), `缺少集合 ${name}`);
+      ids[name] = new Set();
+      for (const item of obj[name]) {
+        requireValid(isObject(item) && isText(item.id) && !ids[name].has(item.id), `${name} 包含无效或重复 ID`);
+        ids[name].add(item.id);
+      }
     }
+    requireValid(obj.databases.length > 0 && obj.databases.every(db => isText(db.name) &&
+      typeof db.defaultSchema === "string"), "数据库分组无效");
+    const identities = new Set();
+    for (const table of obj.tables) {
+      requireValid(ids.databases.has(table.databaseId) && isText(table.name) && isText(table.normalizedName) &&
+        typeof table.schema === "string" && typeof table.normalizedSchema === "string", "表身份或数据库引用无效");
+      const identity = JSON.stringify([table.databaseId, table.normalizedSchema, table.normalizedName]);
+      requireValid(!identities.has(identity), "存在重复的表身份");
+      identities.add(identity);
+    }
+    for (const field of obj.fields) requireValid(ids.tables.has(field.tableId) && isText(field.name) &&
+      isText(field.normalizedName) && isText(field.dataTypeRaw) && [true, false, null].includes(field.nullable) &&
+      [true, false, null].includes(field.hasDefault), "字段定义或所属表引用无效");
+    const fieldOwners = new Map(obj.fields.map(field => [field.id, field.tableId]));
+    for (const pk of obj.primaryKeys) requireValid(ids.tables.has(pk.tableId) && Array.isArray(pk.orderedColumns) &&
+      pk.orderedColumns.every(column => isObject(column) && isText(column.name) &&
+        (column.fieldId == null || fieldOwners.get(column.fieldId) === pk.tableId)), "主键或字段引用无效");
+    for (const index of obj.indexes) requireValid(ids.tables.has(index.tableId) && isText(index.name) &&
+      Array.isArray(index.orderedExpressions) && index.orderedExpressions.every(entry => isObject(entry) &&
+        isText(entry.expression)), "索引或所属表引用无效");
+    for (const sql of obj.sqls) requireValid(isText(sql.title) && isText(sql.content) &&
+      (sql.databaseId === null || ids.databases.has(sql.databaseId)) && Array.isArray(sql.tags) &&
+      sql.tags.every(tag => typeof tag === "string") && Array.isArray(sql.unresolvedReferences), "常用 SQL 或数据库引用无效");
+    const edges = new Set();
+    for (const relation of obj.relations) {
+      const edge = JSON.stringify([relation.tableId, relation.sqlId]);
+      requireValid(ids.tables.has(relation.tableId) && ids.sqls.has(relation.sqlId) && !edges.has(edge) &&
+        ["auto", "manual"].includes(relation.source) && ["active", "excluded"].includes(relation.state), "SQL 关联无效或重复");
+      edges.add(edge);
+    }
+    for (const item of obj.ddlStatements) requireValid((item.tableId === null || ids.tables.has(item.tableId)) &&
+      typeof item.rawText === "string" && Number.isSafeInteger(item.ordinal), "DDL 记录或所属表引用无效");
+    requireValid(isObject(obj.settings) && typeof obj.settings.backupEnabled === "boolean" &&
+      Number.isSafeInteger(obj.settings.backupRetention) && obj.settings.backupRetention > 0, "备份设置无效");
+    const body = JSON.stringify({ ...obj, metadata: { ...meta, contentHash: "" } });
+    requireValid(meta.contentHash === simpleHash(body), "JSON 内容校验失败");
     return true;
   }
 
   async function applyDatasetObject(obj) {
+    if (saveInProgress) throw new Error("正在保存，请稍候再试");
+    validateDatasetJson(obj);
     state.metadata = { ...obj.metadata };
-    state.databases = obj.databases;
-    state.tables = obj.tables;
-    state.fields = obj.fields;
-    state.primaryKeys = obj.primaryKeys;
-    state.indexes = obj.indexes;
-    state.sqls = obj.sqls;
-    state.relations = obj.relations;
-    state.ddlStatements = obj.ddlStatements;
-    if (obj.settings) state.settings = { ...state.settings, ...obj.settings };
-    await persistToIdb(false);
-    syncBaselineHash = state.metadata.contentHash;
-    await idbSetLocal("syncBaselineHash", syncBaselineHash);
+    for (const name of datasetCollections) state[name] = structuredClone(obj[name]);
+    state.settings = { ...obj.settings };
+    await persistToIdb(false, { restored: obj, protect: Boolean(committedDataset?.tables.length || committedDataset?.sqls.length) });
     renderAll();
   }
 
-  function showConflictModal(diskObj) {
+  function showConflictModal(disk, local) {
+    const describe = snapshot => `Rev ${snapshot.metadata.revision} · ${snapshot.metadata.updatedAt} · ${snapshot.tables.length} 表 / ${snapshot.sqls.length} SQL`;
     showModal({
-      title: "数据同步冲突 - 请选择保留版本",
-      size: "md",
+      title: "选择数据版本",
       body: el("div", {},
-        el("div", { class: "err-box" }, "检测到本地 IndexedDB 与磁盘 db-data.json 均发生了独立变更，已暂停自动覆盖。"),
-        el("div", { class: "grid-2" },
-          el("div", { class: "card" },
-            el("div", { class: "card-header" }, "本地 IndexedDB"),
-            el("div", { class: "card-body" },
-              el("div", {}, `修订版本: Rev ${state.metadata.revision}`),
-              el("div", {}, `更新时间: ${state.metadata.updatedAt}`),
-              el("div", {}, `表: ${state.tables.length} / 字段: ${state.fields.length} / SQL: ${state.sqls.length}`)
-            )
-          ),
-          el("div", { class: "card" },
-            el("div", { class: "card-header" }, "磁盘 db-data.json"),
-            el("div", { class: "card-body" },
-              el("div", {}, `修订版本: Rev ${diskObj.metadata.revision}`),
-              el("div", {}, `更新时间: ${diskObj.metadata.updatedAt}`),
-              el("div", {}, `表: ${diskObj.tables.length} / 字段: ${diskObj.fields.length} / SQL: ${diskObj.sqls.length}`)
-            )
-          )
-        )
-      ),
+        el("p", { class: "warn-box" }, "已暂停自动同步。请核对两个版本后再继续。"),
+        el("p", {}, "本地 IndexedDB · ", describe(local)),
+        el("p", {}, "磁盘 JSON · ", describe(disk))),
       footer: [
-        el("button", { class: "btn", onClick: () => { downloadJsonFile(exportDatasetObject(), `backup-local-${formatTimestamp()}.json`); } }, "备份本地 JSON"),
+        el("button", { class: "btn", onClick: closeModal }, "稍后处理"),
+        el("button", { class: "btn", onClick: () => downloadJsonFile(local, `backup-local-${formatTimestamp()}.json`) }, "导出本地"),
+        el("button", { class: "btn btn-danger", onClick: () => {
+          if (committedDataset.metadata.contentHash !== local.metadata.contentHash) throw new Error("本地数据已变更，请重新检查");
+          closeModal();
+          return performJsonSync({ replaceDiskHash: disk.metadata.contentHash });
+        } }, "备份并覆盖磁盘"),
         el("button", { class: "btn btn-primary", onClick: async () => {
-          syncBaselineHash = diskObj.metadata.contentHash;
+          if (committedDataset.metadata.contentHash !== local.metadata.contentHash) throw new Error("本地数据已变更，请重新检查");
+          const { dbdataDir } = await ensureBackupSubdirs();
+          const currentDisk = await readDiskDataset(dbdataDir);
+          if (currentDisk?.metadata.contentHash !== disk.metadata.contentHash) throw new Error("磁盘版本已变更，请重新检查");
+          await applyDatasetObject(disk);
+          syncBaselineHash = disk.metadata.contentHash;
+          await idbSetLocal("syncBaselineHash", syncBaselineHash);
           closeModal();
-          await performJsonSync();
-        } }, "以本地覆盖磁盘"),
-        el("button", { class: "btn btn-danger", onClick: async () => {
-          await writeBackupSnapshot("conflict");
-          await applyDatasetObject(diskObj);
-          closeModal();
-          showToast("已从磁盘 JSON 恢复", "ok");
-        } }, "使用磁盘版本")
+          updateStatusBar(null, null, `已同步 (Rev ${disk.metadata.revision})`, "ok");
+        } }, "加载磁盘版本")
       ]
     });
   }
@@ -1898,13 +2191,27 @@
   // =========================================================================
   function closeModal() {
     clearEl(document.getElementById("modalRoot"));
+    if (modalOpener?.isConnected) modalOpener.focus();
+    modalOpener = null;
   }
 
   function showModal({ title, body, footer, size = "" }) {
     const root = document.getElementById("modalRoot");
+    if (!root.contains(document.activeElement)) modalOpener = document.activeElement;
     clearEl(root);
-    const backdrop = el("div", { class: "modal-backdrop", onClick: (e) => { if (e.target === backdrop) closeModal(); } },
-      el("div", { class: "modal " + (size ? "modal-" + size : "") },
+    const backdrop = el("div", { class: "modal-backdrop", onKeydown: event => {
+      if (event.key === "Escape") { event.preventDefault(); closeModal(); }
+      if (event.key !== "Tab") return;
+      const controls = Array.from(backdrop.querySelectorAll("button:not(:disabled), input:not(:disabled), select, textarea, [tabindex='0']"));
+      const first = controls[0], last = controls.at(-1);
+      if ((event.shiftKey && document.activeElement === first) ||
+          (!event.shiftKey && document.activeElement === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+      }
+    } },
+      el("div", { class: "modal " + (size ? "modal-" + size : ""), role: "dialog",
+        "aria-modal": "true", "aria-label": title },
         el("div", { class: "modal-header" },
           el("span", {}, title),
           el("button", { class: "btn btn-xs", onClick: closeModal }, "✕")
@@ -1914,6 +2221,8 @@
       )
     );
     root.appendChild(backdrop);
+    (backdrop.querySelector("textarea:not([readonly]), input:not([type=checkbox]):not([type=radio])") ||
+      backdrop.querySelector("button"))?.focus();
   }
 
   function confirmDialog(title, message, onConfirm, danger = true) {
@@ -1932,7 +2241,7 @@
   // 6. Search Engine (Exact > Prefix > Contains > Name > ID)
   // =========================================================================
   function getFilteredDbId() {
-    return state.settings.selectedDatabase || "ALL";
+    return state.databases.some(db => db.id === state.settings.selectedDatabase) ? state.settings.selectedDatabase : "ALL";
   }
 
   function scoreMatch(attrs, keywords) {
@@ -2006,30 +2315,43 @@
     return db ? db.name : "未知数据库";
   }
 
-  function renderTableCard(t, keywords = []) {
+  function renderTableCard(t, keywords = [], panelsByTable = state.expandedTables) {
     const fields = state.fields.filter(f => f.tableId === t.id).sort((a, b) => a.ordinal - b.ordinal);
     const pks = state.primaryKeys.filter(p => p.tableId === t.id);
     const idxs = state.indexes.filter(i => i.tableId === t.id);
     const activeSqlIds = new Set(state.relations.filter(r => r.tableId === t.id && r.state === "active").map(r => r.sqlId));
     const linkedSqls = state.sqls.filter(s => activeSqlIds.has(s.id));
-    const stmts = state.ddlStatements.filter(s => s.tableId === t.id).sort((a, b) => a.ordinal - b.ordinal);
+    const stmts = state.ddlStatements.filter(s => s.tableId === t.id);
 
-    const activePanel = state.expandedTables[t.id] || null;
-    const isOpen = Boolean(activePanel);
+    const activePanel = panelsByTable[t.id];
+    const isOpen = activePanel !== undefined;
+    const refreshCard = () => {
+      const focused = document.activeElement;
+      const focusKey = focused?.dataset.panelKey;
+      const replacement = renderTableCard(t, keywords, panelsByTable);
+      card.replaceWith(replacement);
+      const next = focusKey && Array.from(replacement.querySelectorAll("[data-panel-key]"))
+        .find(button => button.dataset.panelKey === focusKey);
+      if (focused && card.contains(focused)) (next || replacement.querySelector(".tbl-item-head"))?.focus();
+    };
     const qName = t.schema ? `${t.schema}.${t.name}` : t.name;
 
     const card = el("div", { class: "tbl-item", dataset: { tableId: t.id } });
 
     const head = el("div", {
-      class: "tbl-item-head",
+      class: "tbl-item-head", role: "button", tabindex: "0", "aria-expanded": String(isOpen),
+      onKeydown: event => {
+        if (["Enter", " "].includes(event.key)) { event.preventDefault(); event.currentTarget.click(); }
+      },
       onClick: () => {
-        if (state.expandedTables[t.id]) delete state.expandedTables[t.id];
-        else state.expandedTables[t.id] = "fields";
-        renderMain();
+        if (isOpen) delete panelsByTable[t.id];
+        else panelsByTable[t.id] = null;
+        refreshCard();
       }
     },
       el("div", { class: "tbl-meta" },
         el("span", { class: "tbl-name" }, renderHighlighted(qName, keywords)),
+        el("button", { class: "btn btn-xs", title: "复制表名", onClick: event => { event.stopPropagation(); copyText(qName, "表名"); } }, "复制表名"),
         t.comment ? el("span", { class: "text-muted" }, renderHighlighted(t.comment, keywords)) : null,
         t.parseStatus === "partial" ? el("span", { class: "badge badge-amber" }, "部分解析") : null
       ),
@@ -2056,24 +2378,30 @@
       panels.appendChild(el("div", { class: "panel-tabs" },
         tabs.map(tab => el("button", {
           class: "panel-tab " + (activePanel === tab.key ? "active" : ""),
+          dataset: { panelKey: tab.key },
+          "aria-pressed": String(activePanel === tab.key),
           onClick: (e) => {
             e.stopPropagation();
-            state.expandedTables[t.id] = tab.key;
-            renderMain();
+            panelsByTable[t.id] = activePanel === tab.key ? null : tab.key;
+            refreshCard();
           }
         }, tab.label))
       ));
 
       const body = el("div", { class: "panel-body" });
+      if (t.parseStatus === "partial") {
+        const warnings = stmts.flatMap(item => item.warnings || []);
+        body.appendChild(el("div", { class: "warn-box" }, warnings.length ? warnings.join("；") : "部分 DDL 未能可靠解析，请核对原文。"));
+      }
 
       // 1) DDL Panel
       if (activePanel === "ddl") {
-        const fullDdl = stmts.map(s => s.rawText + (s.rawText.trim().endsWith(";") ? "" : ";")).join("\n\n");
+        const fullDdl = stmts.map(s => s.sourceText ?? (s.rawText + (s.rawText.trim().endsWith(";") ? "" : ";"))).join("\n\n");
         body.appendChild(el("div", { class: "flex-between mb-2" },
           el("span", { class: "text-muted" }, `共 ${stmts.length} 条原始语句（按导入顺序保留原文）`),
           el("button", { class: "btn btn-sm btn-primary", onClick: () => copyText(fullDdl, "全部建表 SQL") }, "一键复制全部")
         ));
-        body.appendChild(el("div", { class: "code-box" }, fullDdl || "-- 暂无关联 DDL 原文"));
+        body.appendChild(el("div", { class: "code-box" }, renderSqlCode(fullDdl || "-- 暂无关联 DDL 原文")));
       }
 
       // 2) Fields Panel
@@ -2105,8 +2433,8 @@
               el("td", { class: "mono" }, f.dataTypeRaw),
               el("td", {}, el("span", { class: "badge " + reqCls }, reqText)),
               el("td", { class: "mono" }, defText),
-              el("td", {}, isPk ? el("span", { class: "badge badge-amber badge-click", onClick: () => { state.expandedTables[t.id] = "pk"; renderMain(); } }, "PK") : "—"),
-              el("td", {}, idxCnt ? el("span", { class: "badge badge-purple badge-click", onClick: () => { state.expandedTables[t.id] = "idx"; renderMain(); } }, idxCnt > 1 ? `IDX(${idxCnt})` : "IDX") : "—"),
+              el("td", {}, isPk ? el("button", { class: "btn btn-xs badge-amber", onClick: () => { panelsByTable[t.id] = "pk"; refreshCard(); } }, "PK") : "—"),
+              el("td", {}, idxCnt ? el("button", { class: "btn btn-xs badge-purple", onClick: () => { panelsByTable[t.id] = "idx"; refreshCard(); } }, idxCnt > 1 ? `IDX(${idxCnt})` : "IDX") : "—"),
               el("td", {}, f.comment || "—"),
               el("td", {},
                 el("button", { class: "btn btn-xs", onClick: () => copyText(f.name, "字段名") }, "名"),
@@ -2182,7 +2510,7 @@
           body.appendChild(el("div", { class: "text-muted" }, "暂无关联的常用 SQL"));
         } else {
           linkedSqls.forEach(s => {
-            const codeEl = el("div", { class: "code-box mt-2 hidden" }, s.content);
+            const codeEl = el("div", { class: "code-box mt-2 hidden" }, renderSqlCode(s.content));
             body.appendChild(el("div", { class: "card", style: { marginBottom: "8px" } },
               el("div", { class: "card-body" },
                 el("div", { class: "flex-between" },
@@ -2223,19 +2551,25 @@
     const input = el("input", {
       type: "text",
       class: "search-input",
+      "aria-label": "搜索表、字段和常用 SQL",
       placeholder: "搜索表名、表备注、字段名、字段备注、常用 SQL（空格分隔多关键词 AND 匹配，Esc 清空）",
       value: state.searchQuery
     });
-    input.addEventListener("input", (e) => {
+    const scheduleSearch = e => {
       state.searchQuery = e.target.value;
       clearTimeout(searchDebounce);
+      if (e.isComposing) return;
       searchDebounce = setTimeout(() => {
         state.tablePage = 1; state.fieldPage = 1; state.sqlPage = 1;
         renderSearchResults(resultsWrap);
       }, 150);
-    });
+    };
+    input.addEventListener("input", scheduleSearch);
+    input.addEventListener("compositionend", scheduleSearch);
     input.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
+        clearTimeout(searchDebounce);
+        state.tablePage = state.fieldPage = state.sqlPage = 1;
         input.value = "";
         state.searchQuery = "";
         renderSearchResults(resultsWrap);
@@ -2246,6 +2580,8 @@
       class: "search-clear",
       title: "清空 (Esc)",
       onClick: () => {
+        clearTimeout(searchDebounce);
+        state.tablePage = state.fieldPage = state.sqlPage = 1;
         input.value = "";
         state.searchQuery = "";
         input.focus();
@@ -2266,14 +2602,15 @@
       { key: "sql", label: "常用 SQL" }
     ];
     hero.appendChild(el("div", { class: "filter-pills" },
-      cats.map(c => el("span", {
+      cats.map(c => el("button", {
+        "aria-pressed": String(state.searchCategory === c.key),
         class: "pill " + (state.searchCategory === c.key ? "active" : ""),
         onClick: () => { state.searchCategory = c.key; renderMain(); }
       }, c.label))
     ));
     container.appendChild(hero);
 
-    const resultsWrap = el("div");
+    const resultsWrap = el("div", { class: "search-results" });
     container.appendChild(resultsWrap);
     renderSearchResults(resultsWrap);
   }
@@ -2350,18 +2687,15 @@
                   el("button", {
                     class: "btn btn-xs",
                     onClick: () => {
-                      state.expandedTables[t.id] = "fields";
-                      state.view = "home";
-                      state.searchCategory = "all";
-                      // Show table detail modal so search term and results stay untouched
+
                       showModal({
                         title: `表详情: ${qName}`,
                         size: "lg",
-                        body: renderTableCard(t, keywords),
+                        body: renderTableCard(t, keywords, { [t.id]: "fields" }),
                         footer: el("button", { class: "btn btn-primary", onClick: closeModal }, "关闭")
                       });
                     }
-                  }, qName)
+                  }, `${getDbName(t.databaseId)} / ${qName}`)
                 )
               );
             }))
@@ -2404,7 +2738,7 @@
                   onClick: (e) => {
                     expanded = !expanded;
                     clearEl(codeNode);
-                    codeNode.appendChild(renderHighlighted(expanded ? s.content : snippet, keywords));
+                    codeNode.appendChild(keywords.length ? renderHighlighted(expanded ? s.content : snippet, keywords) : renderSqlCode(expanded ? s.content : snippet));
                     e.target.textContent = expanded ? "收起" : "展开全文";
                   }
                 }, "展开全文") : null,
@@ -2444,13 +2778,19 @@
               confirmDialog("删除数据库分组", `确认删除「${db.name}」？将级联删除该分组下的 ${cnt} 张表及其字段、主键、索引（不会删除常用 SQL）。`, async () => {
                 const delTableIds = new Set(state.tables.filter(t => t.databaseId === db.id).map(t => t.id));
                 state.databases = state.databases.filter(d => d.id !== db.id);
+                for (const sql of state.sqls) {
+                  if (sql.databaseId === db.id) sql.databaseId = null;
+                }
                 state.tables = state.tables.filter(t => t.databaseId !== db.id);
                 state.fields = state.fields.filter(f => !delTableIds.has(f.tableId));
                 state.primaryKeys = state.primaryKeys.filter(p => !delTableIds.has(p.tableId));
                 state.indexes = state.indexes.filter(i => !delTableIds.has(i.tableId));
                 state.relations = state.relations.filter(r => !delTableIds.has(r.tableId));
                 state.ddlStatements = state.ddlStatements.filter(s => !delTableIds.has(s.tableId));
-                if (state.settings.selectedDatabase === db.id) state.settings.selectedDatabase = "ALL";
+                if (state.settings.selectedDatabase === db.id) {
+                  state.settings.selectedDatabase = "ALL";
+                  void idbSetLocal("selectedDatabase", "ALL");
+                }
                 await persistToIdb(true);
                 renderAll();
                 showToast("已删除分组", "ok");
@@ -2460,6 +2800,38 @@
         })
       )
     ));
+
+    const unassigned = state.ddlStatements.filter(item => item.tableId === null);
+    if (unassigned.length) container.appendChild(el("details", { class: "card" },
+      el("summary", { class: "card-header flex-between" },
+        el("span", {}, `未关联 DDL 记录 (${unassigned.length})`),
+        el("button", { class: "btn btn-xs btn-danger-outline", onClick: event => {
+          event.preventDefault();
+          confirmDialog("删除未关联 DDL 记录", `确认删除全部 ${unassigned.length} 条未关联 DDL 记录？删除后无法从工具内恢复。`, async () => {
+            const ids = new Set(unassigned.map(item => item.id));
+            state.ddlStatements = state.ddlStatements.filter(item => !ids.has(item.id));
+            await persistToIdb(true);
+            renderAll();
+            showToast("已删除未关联 DDL 记录", "ok");
+          });
+        } }, "清空全部")
+      ),
+      el("div", { class: "card-body" }, unassigned.slice(-50).reverse().map(item =>
+        el("details", { class: "mb-2" },
+          el("summary", { title: item.rawText }, `${item.statementType} · 第 ${item.position?.line || "—"} 行 · ${item.rawText.replace(/\s+/g, " ").slice(0, 65)}${item.rawText.length > 65 ? "…" : ""}`),
+          el("p", { class: "text-muted" }, item.warnings?.join("；") || "未应用到表结构"),
+          el("pre", { class: "code-box" }, item.sourceText || item.rawText),
+          el("button", { class: "btn btn-sm", onClick: () => copyText(item.rawText, "DDL") }, "复制"),
+          el("button", { class: "btn btn-sm", onClick: () => openDdlImportModal(item.rawText) }, "重新导入"),
+          el("button", { class: "btn btn-sm btn-danger-outline", onClick: () => {
+            confirmDialog("删除未关联 DDL", "确认删除这条未关联 DDL 记录？删除后无法从工具内恢复。", async () => {
+              state.ddlStatements = state.ddlStatements.filter(record => record.id !== item.id);
+              await persistToIdb(true);
+              renderAll();
+              showToast("已删除未关联 DDL 记录", "ok");
+            });
+          } }, "删除")
+        )))));
 
     // Toolbar
     const dbFilter = getFilteredDbId();
@@ -2480,7 +2852,7 @@
           el("span", {}, `表列表 (${filtered.length})`),
           el("select", {
             class: "select select-sm",
-            onChange: (e) => { state.tableMgrSchema = e.target.value; renderMain(); }
+            onChange: (e) => { state.tableMgrSchema = e.target.value; state.tableMgrPage = 1; renderMain(); }
           },
             el("option", { value: "ALL", selected: state.tableMgrSchema === "ALL" }, "全部 Schema"),
             schemas.map(sc => el("option", { value: sc, selected: state.tableMgrSchema === sc }, sc))
@@ -2489,8 +2861,18 @@
             class: "input",
             style: { padding: "4px 8px", fontSize: "12px", width: "200px" },
             placeholder: "过滤表名或备注...",
+            "aria-label": "过滤表名或备注...",
+            dataset: { managementSearch: "tableMgrSearch" },
             value: state.tableMgrSearch,
-            onInput: (e) => { state.tableMgrSearch = e.target.value; renderMain(); }
+            onInput: event => {
+              state.tableMgrPage = 1;
+              state.tableMgrSearch = event.target.value;
+              if (!event.isComposing) renderMain();
+            },
+            onCompositionend: event => {
+              state.tableMgrSearch = event.target.value;
+              renderMain();
+            }
           })
         ),
         el("button", { class: "btn btn-sm btn-primary", onClick: () => openDdlImportModal() }, "批量导入 DDL")
@@ -2501,7 +2883,7 @@
             el("th", {}, "数据库"), el("th", {}, "Schema"), el("th", {}, "表名"),
             el("th", {}, "表备注"), el("th", {}, "字段/PK/索引"), el("th", {}, "状态"), el("th", {}, "操作")
           )),
-          el("tbody", {}, filtered.map(t => {
+          el("tbody", {}, filtered.slice(0, state.tableMgrPage * PAGE_SIZE).map(t => {
             const fc = state.fields.filter(f => f.tableId === t.id).length;
             const pc = state.primaryKeys.filter(p => p.tableId === t.id).length;
             const ic = state.indexes.filter(i => i.tableId === t.id).length;
@@ -2540,6 +2922,12 @@
         ) : el("div", { class: "empty-state", style: { border: "none" } }, "暂无符合条件的表")
       )
     ));
+    if (filtered.length > state.tableMgrPage * PAGE_SIZE) {
+      container.appendChild(el("button", { class: "btn mt-2", onClick: () => {
+        state.tableMgrPage++;
+        renderMain();
+      } }, `加载更多表 (${state.tableMgrPage * PAGE_SIZE}/${filtered.length})`));
+    }
   }
 
   function renderSqlsView(container) {
@@ -2562,8 +2950,18 @@
             class: "input",
             style: { padding: "4px 8px", fontSize: "12px", width: "220px" },
             placeholder: "搜索 SQL 标题/全文/备注/标签...",
+            "aria-label": "搜索 SQL 标题/全文/备注/标签...",
+            dataset: { managementSearch: "sqlMgrSearch" },
             value: state.sqlMgrSearch,
-            onInput: (e) => { state.sqlMgrSearch = e.target.value; renderMain(); }
+            onInput: event => {
+              state.sqlMgrPage = 1;
+              state.sqlMgrSearch = event.target.value;
+              if (!event.isComposing) renderMain();
+            },
+            onCompositionend: event => {
+              state.sqlMgrSearch = event.target.value;
+              renderMain();
+            }
           })
         ),
         el("div", { class: "flex-row" },
@@ -2573,7 +2971,7 @@
       ),
       el("div", { class: "card-body" },
         !list.length ? el("div", { class: "empty-state", style: { border: "none" } }, "暂无常用 SQL") :
-        list.map(s => {
+        list.slice(0, state.sqlMgrPage * PAGE_SIZE).map(s => {
           const activeRels = state.relations.filter(r => r.sqlId === s.id && r.state === "active");
           const tblBadges = activeRels.map(r => {
             const t = state.tables.find(x => x.id === r.tableId);
@@ -2608,15 +3006,28 @@
                 tblBadges,
                 unres.length ? el("span", { class: "badge badge-amber" }, `待关联: ${unres.join(", ")}`) : null
               ) : null,
-              el("div", { class: "code-box" }, s.content)
+              el("div", { class: "code-box" }, renderSqlCode(s.content))
             )
           );
         })
       )
     ));
+    if (list.length > state.sqlMgrPage * PAGE_SIZE) {
+      container.appendChild(el("button", { class: "btn mt-2", onClick: () => {
+        state.sqlMgrPage++;
+        renderMain();
+      } }, `加载更多SQL (${state.sqlMgrPage * PAGE_SIZE}/${list.length})`));
+    }
   }
 
   function renderBackupView(container) {
+    container.appendChild(el("details", { class: "card" },
+      el("summary", { class: "card-header" }, "离线保存与迁移"),
+      el("div", { class: "card-body" },
+        el("p", {}, "双击 HTML 后，数据保存在当前浏览器配置的 IndexedDB 中。使用 Chrome 或 Edge 时，可尝试授权 HTML 所在的文件夹，同时维护 dbdata/db-data.json。"),
+        el("p", {}, "在另一台电脑使用时，先导出当前数据，再打开 HTML 并导入 JSON。目录无法授权时也可使用手动导入和导出。底栏显示临时会话时，请在关闭前导出。"),
+        el("p", {}, "磁盘文件与本地版本不一致时，查看两份数据的修订和数量再选择。恢复会替换整个数据集。")
+      )));
     const fileInput = el("input", {
       type: "file", accept: ".json,application/json", class: "hidden",
       onChange: async (e) => {
@@ -2643,8 +3054,8 @@
             footer: [
               el("button", { class: "btn", onClick: closeModal }, "取消"),
               el("button", { class: "btn btn-danger", onClick: async () => {
-                await writeBackupSnapshot("pre-restore");
                 await applyDatasetObject(obj);
+                if (dirHandle) scheduleJsonSync();
                 closeModal();
                 showToast("已恢复 JSON 数据集", "ok");
               } }, "确认覆盖恢复")
@@ -2664,7 +3075,7 @@
           el("p", { class: "text-muted", style: { marginTop: 0 } }, "可随时导出最新 IndexedDB 快照，或在另一浏览器中完整恢复。"),
           el("div", { class: "flex-row" },
             el("button", { class: "btn btn-primary", onClick: () => {
-              downloadJsonFile(exportDatasetObject(), "db-data.json");
+              downloadJsonFile(committedDataset, "db-data.json");
               showToast("已触发导出 db-data.json", "ok");
             } }, "一键导出完整 JSON"),
             el("button", { class: "btn", onClick: () => fileInput.click() }, "导入 JSON 并恢复"),
@@ -2694,10 +3105,9 @@
         el("span", { class: "text-muted" }, "清空全部表、字段、索引、常用 SQL 及关联（建议先导出备份）。"),
         el("button", { class: "btn btn-danger", onClick: () => {
           confirmDialog("清空全部数据", "此操作将清空当前所有业务数据并重置为空白数据集（有目录权限时将自动备份）。确认继续？", async () => {
-            await writeBackupSnapshot("pre-clear");
             const empty = createEmptyDataset();
             Object.assign(state, empty);
-            await persistToIdb(true);
+            await persistToIdb(true, { protect: true });
             renderAll();
             showToast("已清空全部数据", "ok");
           });
@@ -2728,10 +3138,13 @@
             el("span", { class: "mono" }, fn),
             el("button", { class: "btn btn-xs", onClick: async () => {
               const fh = await backupDir.getFileHandle(fn);
-              const obj = JSON.parse(await (await fh.getFile()).text());
+              const file = await fh.getFile();
+              if (file.size > MAX_JSON_SIZE) throw new Error("备份超过 100 MiB");
+              const obj = JSON.parse(await file.text());
               validateDatasetJson(obj);
-              confirmDialog("从备份恢复", `确认从 ${fn} 恢复？`, async () => {
+              confirmDialog("从备份恢复", `${fn} · Rev ${obj.metadata.revision} · ${obj.tables.length} 张表 / ${obj.fields.length} 个字段 / ${obj.sqls.length} 条 SQL。确认替换当前数据？`, async () => {
                 await applyDatasetObject(obj);
+                if (dirHandle) scheduleJsonSync();
                 showToast("已从备份恢复", "ok");
               });
             } }, "恢复")
@@ -2760,9 +3173,8 @@
           const name = nameInput.value.trim();
           if (!name) { showToast("请输入分组名称", "warn"); return; }
           if (db) {
-            db.name = name;
-            db.defaultSchema = schemaInput.value.trim();
-            db.updatedAt = nowIso();
+            const item = state.databases.find(group => group.id === db.id);
+            Object.assign(item, { name, defaultSchema: schemaInput.value.trim(), updatedAt: nowIso() });
           } else {
             const ts = nowIso();
             state.databases.push({ id: uid("db"), name, dialect: "ORACLE", defaultSchema: schemaInput.value.trim(), createdAt: ts, updatedAt: ts });
@@ -2776,7 +3188,7 @@
     });
   }
 
-  function openDdlImportModal() {
+  function openDdlImportModal(initialText = "") {
     const defaultDbId = getFilteredDbId() !== "ALL" ? getFilteredDbId() : (state.databases[0]?.id || "");
     const dbSelect = el("select", { class: "select" },
       state.databases.map(d => el("option", { value: d.id, selected: d.id === defaultDbId }, d.name))
@@ -2789,19 +3201,38 @@
     const ta = el("textarea", {
       class: "textarea",
       style: { width: "100%", height: "240px" },
+      value: initialText,
       placeholder: "在此粘贴一个或多个 CREATE TABLE / COMMENT / CREATE INDEX / ALTER TABLE DDL..."
     });
     const previewWrap = el("div", { class: "mt-3" });
     let lastParsed = null;
-    let importMode = "overwrite"; // overwrite | skip
+    const decisions = new Map();
+    const invalidatePreview = () => {
+      lastParsed = null;
+      confirmButton.disabled = true;
+      clearEl(previewWrap);
+    };
+    ta.addEventListener("input", invalidatePreview);
+    schemaInput.addEventListener("input", invalidatePreview);
+    dbSelect.addEventListener("change", () => {
+      schemaInput.value = state.databases.find(db => db.id === dbSelect.value)?.defaultSchema || "";
+      invalidatePreview();
+    });
+    const identity = tableIdentity;
 
     const doPreview = () => {
       const ddl = ta.value;
       if (!ddl.trim()) { showToast("请先粘贴 DDL 内容", "warn"); return; }
       const dbId = dbSelect.value;
+      if (!state.databases.some(db => db.id === dbId)) {
+        showToast("请选择有效的目标数据库分组", "warn");
+        return;
+      }
       const defSchema = schemaInput.value.trim();
-      const parsed = parseDdlBatch(ddl, defSchema);
+      const parsed = parseDdlBatch(ddl, defSchema, source => getStoredTableStructure(dbId, source));
       lastParsed = { ...parsed, dbId, defSchema };
+      decisions.clear();
+      confirmButton.disabled = parsed.lexErrors.length > 0;
 
       clearEl(previewWrap);
       if (parsed.lexErrors.length) {
@@ -2812,30 +3243,54 @@
       const errors = parsed.results.filter(r => r.type === "ERROR");
       const increments = parsed.results.filter(r => ["COMMENT_TABLE", "COMMENT_COLUMN", "CREATE_INDEX", "ALTER_PK", "ALTER_WARN"].includes(r.type));
       const unknowns = parsed.results.filter(r => r.type === "UNKNOWN");
+      const dataStatements = parsed.results.filter(r => r.type === "DML");
 
       previewWrap.appendChild(el("div", { class: "info-box" },
-        `解析完成：建表 ${creates.length} 条 | 增量(备注/索引/ALTER) ${increments.length} 条 | 异常 ${errors.length} 条 | 未识别 ${unknowns.length} 条`
+        `解析完成：建表 ${creates.length} 条 | 增量(备注/索引/ALTER) ${increments.length} 条 | 异常 ${errors.length} 条 | 数据语句 ${dataStatements.length} 条 | 未识别 ${unknowns.length} 条`
       ));
 
+      const duplicates = new Set(creates.filter((item, index) =>
+        creates.findIndex(other => identity(other.table) === identity(item.table)) !== index
+      ).map(item => identity(item.table)));
+      const tableKeys = new Set([...creates.map(item => identity(item.table)),
+        ...state.tables.filter(table => table.databaseId === dbId).map(identity)]);
+      const unlinked = increments.filter(item => !tableKeys.has(identity(item.table)));
+      if (unlinked.length) previewWrap.appendChild(el("div", { class: "warn-box" },
+        unlinked.map(item => el("div", {}, `第 ${item.position.line} 行 · ${item.table.name} · 未找到目标表，原文将进入导入记录`))));
       if (creates.length) {
+        const selectable = [];
         const rows = creates.map(c => {
           const exists = state.tables.find(t => t.databaseId === dbId && t.normalizedSchema === c.table.normalizedSchema && t.normalizedName === c.table.normalizedName);
+          const key = identity(c.table);
+          const partial = c.table.parseStatus === "partial";
+          const repeated = duplicates.has(key);
+          const canChoose = !repeated && !(partial && exists);
+          if (canChoose && !exists && !partial) decisions.set(key, true);
+          const checkbox = canChoose && (exists || partial) ? el("input", { type: "checkbox", onChange: event => decisions.set(key, event.target.checked) }) : null;
+          if (checkbox) selectable.push({ key, checkbox });
+          const action = checkbox ? el("label", { class: "flex-row" },
+            checkbox,
+            exists ? "确认覆盖结构" : "保存部分解析") :
+            (repeated ? "脚本内重复，跳过" : (partial ? "部分解析，保留旧表" : "导入"));
           return el("tr", {},
             el("td", { class: "mono", style: { fontWeight: 600 } }, c.table.schema ? `${c.table.schema}.${c.table.name}` : c.table.name),
             el("td", {}, String(c.fields.length)),
             el("td", {}, String(c.primaryKeys.length)),
+            el("td", {}, String(c.indexes?.length || 0)),
             el("td", {}, exists ? el("span", { class: "badge badge-amber" }, "已存在") : el("span", { class: "badge badge-green" }, "新增")),
-            el("td", {}, c.warnings.length ? el("span", { class: "text-warning" }, c.warnings.join("; ")) : "正常")
+            el("td", {}, c.warnings.length ? el("span", { class: "text-warning" }, c.warnings.join("；")) :
+              (c.likeSourceLabel ? `结构复制自 ${c.likeSourceLabel}` : "正常")),
+            el("td", {}, action)
           );
         });
-        previewWrap.appendChild(el("div", { class: "flex-row mb-2" },
-          el("span", { class: "form-label" }, "重复表策略："),
-          el("label", { class: "flex-row" }, el("input", { type: "radio", name: "impMode", checked: importMode === "overwrite", onChange: () => { importMode = "overwrite"; } }), "覆盖结构（保留 tableId 与 SQL 关联）"),
-          el("label", { class: "flex-row" }, el("input", { type: "radio", name: "impMode", checked: importMode === "skip", onChange: () => { importMode = "skip"; } }), "跳过重复表")
+        previewWrap.appendChild(el("p", { class: "text-muted" }, "覆盖会替换旧 DDL、字段和索引，保留常用 SQL 关联。请确认本次脚本包含完整结构。"));
+        if (selectable.length > 1) previewWrap.appendChild(el("div", { class: "flex-row mb-2" },
+          el("button", { class: "btn btn-sm", onClick: () => { for (const item of selectable) { item.checkbox.checked = true; decisions.set(item.key, true); } } }, "全选需确认项"),
+          el("button", { class: "btn btn-sm", onClick: () => { for (const item of selectable) { item.checkbox.checked = false; decisions.set(item.key, false); } } }, "清空需确认项")
         ));
         previewWrap.appendChild(el("div", { class: "table-wrap mb-2" },
           el("table", { class: "data-table" },
-            el("thead", {}, el("tr", {}, el("th", {}, "表名"), el("th", {}, "字段"), el("th", {}, "主键"), el("th", {}, "状态"), el("th", {}, "提示"))),
+            el("thead", {}, el("tr", {}, el("th", {}, "表名"), el("th", {}, "字段"), el("th", {}, "主键"), el("th", {}, "内联索引"), el("th", {}, "状态"), el("th", {}, "提示"), el("th", {}, "本次操作"))),
             el("tbody", {}, rows)
           )
         ));
@@ -2844,8 +3299,13 @@
       if (errors.length) {
         previewWrap.appendChild(el("div", { class: "err-box" },
           el("div", { style: { fontWeight: 600 } }, "解析失败的语句（不会覆盖已有表）："),
-          errors.map(er => el("div", { class: "mono" }, er.error))
+          errors.map(er => el("div", { class: "mono" }, `第 ${er.position.line} 行 · ${er.error}`))
         ));
+      }
+      if (dataStatements.length) {
+        previewWrap.appendChild(el("details", { class: "info-box" },
+          el("summary", {}, `${dataStatements.length} 条数据操作语句只保留原文，不执行`),
+          dataStatements.map(item => el("div", { class: "mono" }, `第 ${item.position.line} 行 · ${item.operation}`))));
       }
       if (unknowns.length) {
         previewWrap.appendChild(el("div", { class: "warn-box" }, `发现 ${unknowns.length} 条未识别语句，将保留记录。`));
@@ -2853,8 +3313,13 @@
     };
 
     const doConfirm = async () => {
-      if (!lastParsed) { doPreview(); if (!lastParsed) return; }
+      if (!lastParsed || lastParsed.lexErrors.length) return;
       const { results, dbId } = lastParsed;
+      if (!state.databases.some(db => db.id === dbId)) {
+        invalidatePreview();
+        showToast("目标数据库分组已变更，请重新预览", "warn");
+        return;
+      }
       const batchId = uid("batch");
       const ts = nowIso();
       let importedTables = 0, updatedTables = 0, skippedTables = 0;
@@ -2863,15 +3328,21 @@
         t => t.databaseId === dbId && t.normalizedSchema === tInfo.normalizedSchema && t.normalizedName === tInfo.normalizedName
       );
 
+      const skipped = new Set(results.filter(item => item.type === "CREATE_TABLE" &&
+        !decisions.get(identity(item.table))).map(item => identity(item.table)));
+      const record = (item, tableId = null, parseStatus = "partial") => state.ddlStatements.push({
+        id: uid("ddl"), tableId, batchId, ordinal: item.ordinal, rawText: item.rawText,
+        statementType: item.type, parseStatus, warnings: item.warnings, position: item.position, sourceText: item.sourceText, importedAt: ts
+      });
       // 1. Apply CREATE TABLE first
       for (const r of results) {
         if (r.type !== "CREATE_TABLE") continue;
+        if (skipped.has(identity(r.table))) { skippedTables++; continue; }
         const existing = findOrGetTable(r.table);
         let tableId = null;
         if (existing) {
-          if (importMode === "skip") { skippedTables++; continue; }
           tableId = existing.id;
-          existing.comment = r.table.comment || existing.comment;
+          existing.comment = r.table.comment;
           existing.parseStatus = r.table.parseStatus;
           existing.updatedAt = ts;
           state.fields = state.fields.filter(f => f.tableId !== tableId);
@@ -2898,69 +3369,70 @@
             usingIndexName: pk.usingIndexName, definitionRaw: pk.definitionRaw, status: pk.status
           });
         });
-        state.ddlStatements.push({
-          id: uid("ddl"), tableId, batchId, ordinal: r.ordinal, rawText: r.rawText,
-          statementType: r.type, parseStatus: r.table.parseStatus, warnings: r.warnings
-        });
+        for (const index of r.indexes || []) state.indexes.push({ id: uid("idx"), tableId, ...index });
+        record(r, tableId, r.table.parseStatus);
       }
 
-      // 2. Apply Incremental statements (COMMENT, INDEX, ALTER)
+      // 2. Apply incremental statements to the chosen targets.
       for (const r of results) {
-        if (r.type === "COMMENT_TABLE") {
-          const tbl = findOrGetTable(r.table);
-          if (tbl) {
-            tbl.comment = r.comment;
-            tbl.updatedAt = ts;
-            state.ddlStatements.push({ id: uid("ddl"), tableId: tbl.id, batchId, ordinal: r.ordinal, rawText: r.rawText, statementType: r.type, parseStatus: "ok", warnings: [] });
-          }
-        } else if (r.type === "COMMENT_COLUMN") {
-          const tbl = findOrGetTable(r.table);
-          if (tbl) {
-            const fld = state.fields.find(f => f.tableId === tbl.id && f.normalizedName === r.columnNormalized);
-            if (fld) fld.comment = r.comment;
-            state.ddlStatements.push({ id: uid("ddl"), tableId: tbl.id, batchId, ordinal: r.ordinal, rawText: r.rawText, statementType: r.type, parseStatus: "ok", warnings: [] });
-          }
-        } else if (r.type === "CREATE_INDEX") {
-          const tbl = findOrGetTable(r.table);
-          if (tbl) {
-            state.indexes.push({ id: uid("idx"), tableId: tbl.id, ...r.index });
-            state.ddlStatements.push({ id: uid("ddl"), tableId: tbl.id, batchId, ordinal: r.ordinal, rawText: r.rawText, statementType: r.type, parseStatus: "ok", warnings: [] });
-          }
-        } else if (r.type === "ALTER_PK") {
-          const tbl = findOrGetTable(r.table);
-          if (tbl) {
-            const pk = r.primaryKey;
-            const fields = state.fields.filter(f => f.tableId === tbl.id);
-            const orderedColumns = pk.orderedColumns.map(c => {
-              const f = fields.find(x => x.normalizedName === c.normalizedName);
-              if (f && pk.status !== "DISABLED") f.nullable = false;
-              return { ...c, fieldId: f ? f.id : null };
-            });
-            state.primaryKeys.push({
-              id: uid("pk"), tableId: tbl.id, name: pk.name, orderedColumns,
-              usingIndexName: pk.usingIndexName, definitionRaw: pk.definitionRaw, status: pk.status
-            });
-            state.ddlStatements.push({ id: uid("ddl"), tableId: tbl.id, batchId, ordinal: r.ordinal, rawText: r.rawText, statementType: r.type, parseStatus: "ok", warnings: [] });
-          }
-        } else if (r.type === "ALTER_WARN" && r.table) {
-          const tbl = findOrGetTable(r.table);
-          if (tbl) {
-            state.ddlStatements.push({ id: uid("ddl"), tableId: tbl.id, batchId, ordinal: r.ordinal, rawText: r.rawText, statementType: r.type, parseStatus: "partial", warnings: r.warnings });
-          }
+        if (r.type === "CREATE_TABLE") continue;
+        if (r.table && skipped.has(identity(r.table))) continue;
+        const table = r.table && findOrGetTable(r.table);
+        if (!table) {
+          record(r, null, r.type === "DML" ? "ignored" : "partial");
+          continue;
         }
+        const fields = state.fields.filter(field => field.tableId === table.id);
+        let status = "ok";
+        if (r.type === "COMMENT_TABLE") table.comment = r.comment;
+        else if (r.type === "COMMENT_COLUMN") {
+          const field = fields.find(item => item.normalizedName === r.columnNormalized);
+          if (!field) { record(r); continue; }
+          field.comment = r.comment;
+        } else if (r.type === "CREATE_INDEX") {
+          const replace = state.indexes.findIndex(index => index.tableId === table.id &&
+            index.schema === r.index.schema && index.name === r.index.name);
+          if (replace >= 0) state.indexes.splice(replace, 1);
+          state.indexes.push({ id: uid("idx"), tableId: table.id, ...r.index });
+        } else if (r.type === "ALTER_PK") {
+          const pk = r.primaryKey;
+          if (state.primaryKeys.some(existing => existing.tableId === table.id)) {
+            status = "partial";
+          } else {
+            state.primaryKeys.push({
+              ...pk, id: uid("pk"), tableId: table.id,
+              orderedColumns: pk.orderedColumns.map(column => {
+                const field = fields.find(item => item.normalizedName === column.normalizedName);
+                if (field && field.nullable !== false) field.nullable = pk.status === "DISABLED" ? null : false;
+                if (!field) status = "partial";
+                return { ...column, fieldId: field?.id || null };
+              })
+            });
+          }
+        } else if (r.type === "ALTER_WARN") status = "partial";
+        if (status === "partial") {
+          table.parseStatus = "partial";
+          for (const field of fields) field.nullable = null;
+        }
+        table.updatedAt = ts;
+        record(r, table.id, status);
       }
 
-      // 3. Re-match unresolved SQL references
-      reconcileUnresolvedSqlRefs();
-
-      await persistToIdb(true);
+      if (!importedTables && !updatedTables && !state.ddlStatements.some(item => item.batchId === batchId)) {
+        showToast("没有需要保存的改动", "info");
+        return;
+      }
+      const reconciled = reconcileUnresolvedSqlRefs();
+      await persistToIdb(true, { protect: updatedTables > 0 });
       closeModal();
       renderAll();
-      showToast(`导入完成：新增 ${importedTables} 表，覆盖 ${updatedTables} 表，跳过 ${skippedTables} 表`, "ok");
+      showToast(`已保存 · 新增 ${importedTables} 表 · 覆盖 ${updatedTables} 表 · 跳过 ${skippedTables} 表` +
+        (reconciled ? ` · 补充 ${reconciled} 个 SQL 关联` : ""), "ok");
     };
 
+    const confirmButton = el("button", { class: "btn btn-primary", disabled: true, onClick: doConfirm }, "确认导入");
     showModal({
-      title: "批量导入 DDL（Oracle / OceanBase Oracle 模式）",
+      title: "批量导入 DDL（Oracle / OceanBase，兼容常见 MySQL 建表语法）",
       size: "lg",
       body: el("div", {},
         el("div", { class: "form-row" },
@@ -2973,17 +3445,17 @@
       footer: [
         el("button", { class: "btn", onClick: closeModal }, "取消"),
         el("button", { class: "btn", onClick: doPreview }, "解析预览"),
-        el("button", { class: "btn btn-primary", onClick: doConfirm }, "确认导入")
+        confirmButton
       ]
     });
   }
 
   function openEditTableDdlModal(t) {
-    const stmts = state.ddlStatements.filter(s => s.tableId === t.id).sort((a, b) => a.ordinal - b.ordinal);
+    const stmts = state.ddlStatements.filter(s => s.tableId === t.id);
     const ta = el("textarea", {
       class: "textarea",
       style: { width: "100%", height: "280px" },
-      value: stmts.map(s => s.rawText + (s.rawText.trim().endsWith(";") ? "" : ";")).join("\n\n")
+      value: stmts.map(s => s.sourceText ?? (s.rawText + (s.rawText.trim().endsWith(";") ? "" : ";"))).join("\n\n")
     });
     showModal({
       title: `编辑 DDL: ${t.schema ? t.schema + "." : ""}${t.name}`,
@@ -2995,9 +3467,29 @@
       footer: [
         el("button", { class: "btn", onClick: closeModal }, "取消"),
         el("button", { class: "btn btn-primary", onClick: async () => {
-          const parsed = parseDdlBatch(ta.value, t.schema || "");
+          const parsed = parseDdlBatch(ta.value, t.schema || "", source => getStoredTableStructure(t.databaseId, source));
+          if (parsed.lexErrors.length || parsed.results.some(item => item.type === "ERROR") ||
+              parsed.results.filter(item => item.type === "CREATE_TABLE").length !== 1) {
+            showToast("请输入一条完整建表语句并修正解析错误", "err");
+            return;
+          }
           const createRes = parsed.results.find(r => r.type === "CREATE_TABLE");
-          if (!createRes) { showToast("未检测到有效的 CREATE TABLE 语句", "err"); return; }
+          if (!createRes || createRes.table.parseStatus !== "ok") { showToast("未检测到有效的 CREATE TABLE 语句", "err"); return; }
+          const { normalizedSchema, normalizedName, schema, name } = createRes.table;
+          if (state.tables.some(table => table.id !== t.id && table.databaseId === t.databaseId &&
+              table.normalizedSchema === normalizedSchema && table.normalizedName === normalizedName)) {
+            showToast("目标表名已存在", "err");
+            return;
+          }
+          if (parsed.results.some(item => item.table &&
+              (item.table.normalizedName !== normalizedName || item.table.normalizedSchema !== normalizedSchema))) {
+            showToast("请将备注、索引和 ALTER 的目标统一为当前建表语句中的表", "err");
+            return;
+          }
+          if ((t.normalizedSchema !== normalizedSchema || t.normalizedName !== normalizedName) &&
+              !window.confirm(`确认将表改名为 ${schema ? schema + "." : ""}${name}？SQL 关联将保留。`)) return;
+          const table = state.tables.find(item => item.id === t.id);
+          Object.assign(table, { normalizedSchema, normalizedName, schema, name });
           const ts = nowIso();
           const batchId = uid("edit");
           state.fields = state.fields.filter(f => f.tableId !== t.id);
@@ -3005,9 +3497,9 @@
           state.indexes = state.indexes.filter(i => i.tableId !== t.id);
           state.ddlStatements = state.ddlStatements.filter(s => s.tableId !== t.id);
 
-          t.comment = createRes.table.comment || "";
-          t.parseStatus = createRes.table.parseStatus;
-          t.updatedAt = ts;
+          table.comment = createRes.table.comment || "";
+          table.parseStatus = createRes.table.parseStatus;
+          table.updatedAt = ts;
           const fieldIdMap = new Map();
           createRes.fields.forEach(f => {
             const fid = uid("fld");
@@ -3021,8 +3513,9 @@
               usingIndexName: pk.usingIndexName, definitionRaw: pk.definitionRaw, status: pk.status
             });
           });
+          for (const index of createRes.indexes || []) state.indexes.push({ id: uid("idx"), tableId: t.id, ...index });
           parsed.results.forEach(r => {
-            if (r.type === "COMMENT_TABLE") t.comment = r.comment;
+            if (r.type === "COMMENT_TABLE") table.comment = r.comment;
             else if (r.type === "COMMENT_COLUMN") {
               const f = state.fields.find(x => x.tableId === t.id && x.normalizedName === r.columnNormalized);
               if (f) f.comment = r.comment;
@@ -3039,10 +3532,18 @@
                 usingIndexName: r.primaryKey.usingIndexName, definitionRaw: r.primaryKey.definitionRaw, status: r.primaryKey.status
               });
             }
-            state.ddlStatements.push({ id: uid("ddl"), tableId: t.id, batchId, ordinal: r.ordinal, rawText: r.rawText, statementType: r.type, parseStatus: "ok", warnings: r.warnings || [] });
+            if (r.type === "ALTER_WARN") {
+              table.parseStatus = "partial";
+              state.fields.filter(field => field.tableId === t.id).forEach(field => { field.nullable = null; });
+            }
+            state.ddlStatements.push({ id: uid("ddl"), tableId: r.table ? t.id : null, batchId,
+              ordinal: r.ordinal, rawText: r.rawText, statementType: r.type,
+              parseStatus: r.type === "DML" ? "ignored" : (r.type === "ALTER_WARN" || !r.table ? "partial" : "ok"),
+              warnings: r.warnings || [], position: r.position, sourceText: r.sourceText, importedAt: ts });
+
           });
 
-          await persistToIdb(true);
+          await persistToIdb(true, { protect: true });
           closeModal();
           renderAll();
           showToast("已重新解析并更新表结构", "ok");
@@ -3054,7 +3555,7 @@
   function matchTablesForSql(sqlText, databaseId) {
     const db = state.databases.find(d => d.id === databaseId);
     const refs = extractSqlTableRefs(sqlText, db ? db.defaultSchema : "");
-    const candidateTables = databaseId ? state.tables.filter(t => t.databaseId === databaseId) : state.tables;
+    const candidateTables = databaseId ? state.tables.filter(t => t.databaseId === databaseId) : [];
     const matched = [];
     const unresolved = [];
     for (const ref of refs) {
@@ -3073,17 +3574,20 @@
   }
 
   function reconcileUnresolvedSqlRefs() {
+    let count = 0;
     for (const s of state.sqls) {
       if (!s.unresolvedReferences || !s.unresolvedReferences.length) continue;
       const { matched, unresolved } = matchTablesForSql(s.content, s.databaseId);
       for (const tid of matched) {
         const exists = state.relations.find(r => r.sqlId === s.id && r.tableId === tid);
         if (!exists) {
+          count++;
           state.relations.push({ id: uid("rel"), tableId: tid, sqlId: s.id, source: "auto", state: "active" });
         }
       }
       s.unresolvedReferences = unresolved;
     }
+    return count;
   }
 
   function openSqlEditorModal(sqlObj) {
@@ -3097,29 +3601,58 @@
       state.databases.map(d => el("option", { value: d.id, selected: d.id === defaultDbId }, d.name))
     );
 
-    const existingManual = new Set(sqlObj ? state.relations.filter(r => r.sqlId === sqlObj.id && r.state === "active").map(r => r.tableId) : []);
-    const tableChecks = new Map();
+    const current = sqlObj ? state.relations.filter(relation => relation.sqlId === sqlObj.id) : [];
+    const choices = new Map(current.filter(relation => relation.source === "manual")
+      .map(relation => [relation.tableId, relation.state]));
     const tableListEl = el("div", { class: "checkbox-list" });
+    const relationSummary = el("div", { class: "text-muted", "aria-live": "polite" });
+    const tableFilter = el("input", { class: "input", placeholder: "筛选可关联的表", "aria-label": "筛选可关联的表" });
     const renderTableChecks = () => {
       clearEl(tableListEl);
-      tableChecks.clear();
-      const dbId = dbSelect.value;
-      const list = dbId ? state.tables.filter(t => t.databaseId === dbId) : state.tables;
-      if (!list.length) { tableListEl.appendChild(el("div", { class: "text-muted" }, "暂无表可选")); return; }
-      list.forEach(t => {
-        const cb = el("input", { type: "checkbox", checked: existingManual.has(t.id) });
-        tableChecks.set(t.id, cb);
-        tableListEl.appendChild(el("label", { class: "checkbox-item" }, cb, el("span", { class: "mono" }, t.schema ? `${t.schema}.${t.name}` : t.name)));
-      });
+      const auto = matchTablesForSql(contentTa.value, dbSelect.value);
+      const active = new Set(auto.matched.filter(id => choices.get(id) !== "excluded"));
+      for (const [id, status] of choices) if (status === "active") active.add(id);
+      const previous = new Set(current.filter(relation => relation.state === "active").map(relation => relation.tableId));
+      const added = [...active].filter(id => !previous.has(id)).length;
+      const removed = [...previous].filter(id => !active.has(id)).length;
+      relationSummary.textContent = `关联 ${active.size} 张表` +
+        (sqlObj ? ` · 新增 ${added} / 移除 ${removed}` : "") +
+        (auto.unresolved.length ? ` · 待关联 ${auto.unresolved.join("、")}` : "");
+      const term = tableFilter.value.toLowerCase().trim();
+      const list = state.tables.filter(table =>
+        (!dbSelect.value || table.databaseId === dbSelect.value || choices.has(table.id)) &&
+        (!term || `${table.schema}.${table.name} ${table.comment || ""}`.toLowerCase().includes(term)));
+      if (!list.length) tableListEl.appendChild(el("div", { class: "text-muted" }, "暂无匹配表"));
+      for (const table of list) {
+        const automatic = auto.matched.includes(table.id);
+        const label = el("select", {
+          class: "select select-sm",
+          "aria-label": `设置 ${table.name} 的关联`,
+          onChange: event => {
+            const value = event.target.value;
+            if (value === "auto") choices.delete(table.id);
+            else choices.set(table.id, value);
+            renderTableChecks();
+            tableListEl.querySelector(`[data-table-id="${CSS.escape(table.id)}"]`)?.focus();
+          },
+          dataset: { tableId: table.id }
+        }, [
+          el("option", { value: "auto", selected: !choices.has(table.id) }, automatic ? "自动关联" : "自动 · 未匹配"),
+          el("option", { value: "active", selected: choices.get(table.id) === "active" }, "手动关联"),
+          el("option", { value: "excluded", selected: choices.get(table.id) === "excluded" }, "手动排除")
+        ]);
+        tableListEl.appendChild(el("div", { class: "flex-between mb-2" }, el("span", { class: "mono" },
+          `${getDbName(table.databaseId)} / ${table.schema ? table.schema + "." : ""}${table.name}`), label));
+      }
     };
     dbSelect.addEventListener("change", renderTableChecks);
+    tableFilter.addEventListener("input", renderTableChecks);
+    let relationTimer;
+    contentTa.addEventListener("input", () => {
+      clearTimeout(relationTimer);
+      relationTimer = setTimeout(renderTableChecks, 180);
+    });
     renderTableChecks();
-
-    const autoPreviewBtn = el("button", { class: "btn btn-xs", onClick: () => {
-      const { matched, unresolved } = matchTablesForSql(contentTa.value, dbSelect.value);
-      matched.forEach(tid => { if (tableChecks.has(tid)) tableChecks.get(tid).checked = true; });
-      showToast(`已自动勾选 ${matched.length} 个匹配表` + (unresolved.length ? `，待关联: ${unresolved.join(", ")}` : ""), "ok");
-    } }, "自动识别关联表");
 
     showModal({
       title: sqlObj ? "编辑常用 SQL" : "添加常用 SQL",
@@ -3135,8 +3668,7 @@
           el("div", { class: "form-group" }, el("label", { class: "form-label" }, "标签 (逗号分隔)"), tagsInput)
         ),
         el("div", { class: "form-group" },
-          el("div", { class: "flex-between" }, el("label", { class: "form-label" }, "关联表（手动勾选优先）"), autoPreviewBtn),
-          tableListEl
+          el("label", { class: "form-label" }, "关联表"), relationSummary, tableFilter, tableListEl
         )
       ),
       footer: [
@@ -3148,24 +3680,27 @@
           const dbId = dbSelect.value || null;
           const remark = remarkInput.value.trim();
           const tags = tagsInput.value.split(/[,，]/).map(s => s.trim()).filter(Boolean);
-          const { unresolved } = matchTablesForSql(content, dbId);
+          const { matched, unresolved } = matchTablesForSql(content, dbId);
+          if (state.sqls.some(item => item.id !== sqlObj?.id && item.databaseId === dbId && item.content === content) &&
+              !window.confirm("此数据库上下文已有相同 SQL，确认保留重复条目？")) return;
           const ts = nowIso();
 
           let sqlId = sqlObj ? sqlObj.id : uid("sql");
           if (sqlObj) {
-            sqlObj.title = title; sqlObj.content = content; sqlObj.databaseId = dbId;
-            sqlObj.remark = remark; sqlObj.tags = tags; sqlObj.unresolvedReferences = unresolved;
-            sqlObj.updatedAt = ts;
+            const item = state.sqls.find(sql => sql.id === sqlId);
+            Object.assign(item, { title, content, databaseId: dbId, remark, tags, unresolvedReferences: unresolved, updatedAt: ts });
           } else {
             state.sqls.push({ id: sqlId, databaseId: dbId, title, content, remark, tags, unresolvedReferences: unresolved, createdAt: ts, updatedAt: ts });
           }
 
-          // Update relations
-          state.relations = state.relations.filter(r => r.sqlId !== sqlId);
-          for (const [tid, cb] of tableChecks.entries()) {
-            if (cb.checked) {
-              state.relations.push({ id: uid("rel"), tableId: tid, sqlId, source: "manual", state: "active" });
-            }
+          state.relations = state.relations.filter(relation => relation.sqlId !== sqlId);
+          for (const [tableId, status] of choices) {
+            const old = current.find(relation => relation.tableId === tableId);
+            state.relations.push({ id: old?.id || uid("rel"), tableId, sqlId, source: "manual", state: status });
+          }
+          for (const tableId of matched.filter(id => !choices.has(id))) {
+            const old = current.find(relation => relation.tableId === tableId);
+            state.relations.push({ id: old?.id || uid("rel"), tableId, sqlId, source: "auto", state: "active" });
           }
 
           await persistToIdb(true);
@@ -3186,22 +3721,36 @@
     const mergeCb = el("input", { type: "checkbox" });
     const previewWrap = el("div", { class: "mt-3" });
     let items = [];
+    let previewDbId = null;
+    const invalidate = () => {
+      items = [];
+      confirmButton.disabled = true;
+      clearEl(previewWrap);
+    };
+    ta.addEventListener("input", invalidate);
+    dbSelect.addEventListener("change", invalidate);
+    mergeCb.addEventListener("change", invalidate);
 
     const doPreview = () => {
       const raw = ta.value.trim();
       if (!raw) { showToast("请先输入 SQL", "warn"); return; }
-      const stmts = mergeCb.checked ? [raw] : splitSqlBatch(raw);
-      items = stmts.map(sql => {
+      const { statements, warning } = mergeCb.checked ? { statements: [raw] } : splitSqlBatch(raw);
+      previewDbId = dbSelect.value || null;
+      items = statements.map(sql => {
         const { matched, unresolved } = matchTablesForSql(sql, dbSelect.value);
         return { title: autoSqlTitle(sql), content: sql, matched, unresolved };
       });
       clearEl(previewWrap);
+      confirmButton.disabled = !items.length;
       previewWrap.appendChild(el("div", { class: "info-box" }, `共识别 ${items.length} 条 SQL`));
+      if (warning) previewWrap.appendChild(el("div", { class: "warn-box" }, warning));
       items.forEach((it, idx) => {
         const names = it.matched.map(tid => state.tables.find(t => t.id === tid)?.name).filter(Boolean);
         previewWrap.appendChild(el("div", { class: "card", style: { marginBottom: "6px" } },
           el("div", { class: "card-body" },
-            el("div", { style: { fontWeight: 600 } }, `${idx + 1}. ${it.title}`),
+            el("details", {},
+              el("summary", { style: { fontWeight: 600 } }, `${idx + 1}. ${it.title}`),
+              el("pre", { class: "code-box" }, renderSqlCode(it.content))),
             el("div", { class: "text-muted", style: { fontSize: "11px" } },
               `自动关联表: ${names.length ? names.join(", ") : "无"}` +
               (it.unresolved.length ? ` | 待关联: ${it.unresolved.join(", ")}` : "")
@@ -3211,6 +3760,29 @@
       });
     };
 
+    const confirmButton = el("button", { class: "btn btn-primary", disabled: true, onClick: async () => {
+      if (!items.length) return;
+      const ts = nowIso();
+      const dbId = previewDbId;
+      const copies = new Set(state.sqls.filter(item => item.databaseId === dbId).map(item => item.content));
+      const duplicate = items.filter(item => {
+        const exists = copies.has(item.content);
+        copies.add(item.content);
+        return exists;
+      }).length;
+      if (duplicate && !window.confirm(`有 ${duplicate} 条 SQL 内容重复，确认继续？`)) return;
+      for (const it of items) {
+        const sid = uid("sql");
+        state.sqls.push({ id: sid, databaseId: dbId, title: it.title, content: it.content, remark: "", tags: [], unresolvedReferences: it.unresolved, createdAt: ts, updatedAt: ts });
+        for (const tid of it.matched) {
+          state.relations.push({ id: uid("rel"), tableId: tid, sqlId: sid, source: "auto", state: "active" });
+        }
+      }
+      await persistToIdb(true);
+      closeModal();
+      renderAll();
+      showToast(`已批量录入 ${items.length} 条 SQL`, "ok");
+    } }, "确认录入");
     showModal({
       title: "批量录入常用 SQL",
       size: "lg",
@@ -3225,23 +3797,7 @@
       footer: [
         el("button", { class: "btn", onClick: closeModal }, "取消"),
         el("button", { class: "btn", onClick: doPreview }, "解析预览"),
-        el("button", { class: "btn btn-primary", onClick: async () => {
-          if (!items.length) doPreview();
-          if (!items.length) return;
-          const ts = nowIso();
-          const dbId = dbSelect.value || null;
-          for (const it of items) {
-            const sid = uid("sql");
-            state.sqls.push({ id: sid, databaseId: dbId, title: it.title, content: it.content, remark: "", tags: [], unresolvedReferences: it.unresolved, createdAt: ts, updatedAt: ts });
-            for (const tid of it.matched) {
-              state.relations.push({ id: uid("rel"), tableId: tid, sqlId: sid, source: "auto", state: "active" });
-            }
-          }
-          await persistToIdb(true);
-          closeModal();
-          renderAll();
-          showToast(`已批量录入 ${items.length} 条 SQL`, "ok");
-        } }, "确认录入")
+        confirmButton
       ]
     });
   }
@@ -3272,6 +3828,9 @@
 
   function renderMain() {
     const main = document.getElementById("mainView");
+    const focused = document.activeElement;
+    const searchKey = focused?.dataset.managementSearch;
+    const selection = searchKey ? [focused.selectionStart, focused.selectionEnd] : null;
     clearEl(main);
     const container = el("div", { class: "container" });
     if (state.view === "home") renderHomeView(container);
@@ -3279,6 +3838,11 @@
     else if (state.view === "sqls") renderSqlsView(container);
     else if (state.view === "backup") renderBackupView(container);
     main.appendChild(container);
+    if (searchKey) {
+      const input = main.querySelector(`[data-management-search="${searchKey}"]`);
+      input?.focus({ preventScroll: true });
+      input?.setSelectionRange(...selection);
+    }
   }
 
   function renderAll() {
@@ -3296,7 +3860,7 @@
     });
     document.getElementById("globalDbFilter").addEventListener("change", (e) => {
       state.settings.selectedDatabase = e.target.value;
-      persistToIdb(false);
+      void idbSetLocal("selectedDatabase", e.target.value);
       renderAll();
     });
     document.getElementById("btnBindDir").addEventListener("click", bindDirectory);
@@ -3306,6 +3870,8 @@
     try {
       idb = await openIdb();
       await loadFromIdb();
+      const selectedDatabase = await idbGetLocal("selectedDatabase");
+      if (selectedDatabase) state.settings.selectedDatabase = selectedDatabase;
       updateStatusBar(`已就绪 (Rev ${state.metadata.revision})`, "ok");
 
       // Restore directory handle if available
@@ -3316,7 +3882,7 @@
         dirHandle = savedHandle;
         const perm = await dirHandle.queryPermission({ mode: "readwrite" }).catch(() => "prompt");
         if (perm === "granted") {
-          updateStatusBar(null, null, "已授权 (dbdata/)", "ok");
+          await performJsonSync();
         } else {
           updateStatusBar(null, null, "需重新授权目录", "warn");
         }
@@ -3324,9 +3890,10 @@
         updateStatusBar(null, null, "未绑定 (可手动导出)", "warn");
       }
     } catch (e) {
-      idbAvailable = false;
+      idb = null;
       const empty = createEmptyDataset();
       Object.assign(state, empty);
+      committedDataset = structuredClone(exportDatasetObject());
       updateStatusBar("会话模式 (不可用)", "err", "请使用手动导出 JSON", "warn");
       showToast("IndexedDB 不可用，当前为临时会话模式，请注意手动导出 JSON 备份。", "err");
     }

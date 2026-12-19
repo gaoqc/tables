@@ -1,0 +1,2804 @@
+{
+  "metadata": {
+    "schemaVersion": 1,
+    "datasetId": "ds_000b0f103acc4e74",
+    "revision": 24,
+    "revisionId": "rev_6af7db1b1d7b4e6b",
+    "parentRevisionId": "rev_4aa10f9dacb24500",
+    "updatedAt": "2026-12-19T03:34:40.619Z",
+    "contentHash": "66a253163c31b85b"
+  },
+  "databases": [
+    {
+      "id": "db_3252ed2366194f68",
+      "name": "基金定投",
+      "dialect": "ORACLE",
+      "defaultSchema": "invest",
+      "createdAt": "2026-12-19T03:12:19.463Z",
+      "updatedAt": "2026-12-19T03:22:15.777Z"
+    },
+    {
+      "id": "db_3a7b1316837b4a7a",
+      "name": "组合",
+      "dialect": "ORACLE",
+      "defaultSchema": "bropiia",
+      "createdAt": "2026-12-19T03:29:17.553Z",
+      "updatedAt": "2026-12-19T03:29:17.553Z"
+    }
+  ],
+  "tables": [
+    {
+      "id": "tbl_a58a3fc1a9654425",
+      "databaseId": "db_3252ed2366194f68",
+      "schema": "invest",
+      "name": "dd_sync_job",
+      "normalizedSchema": "INVEST",
+      "normalizedName": "DD_SYNC_JOB",
+      "comment": "大表同步批量作业",
+      "parseStatus": "ok",
+      "createdAt": "2026-12-19T03:22:31.975Z",
+      "updatedAt": "2026-12-19T03:22:31.975Z"
+    },
+    {
+      "id": "tbl_040678a8d5634373",
+      "databaseId": "db_3252ed2366194f68",
+      "schema": "invest",
+      "name": "dd_sync_task",
+      "normalizedSchema": "INVEST",
+      "normalizedName": "DD_SYNC_TASK",
+      "comment": "大表同步的单表任务",
+      "parseStatus": "ok",
+      "createdAt": "2026-12-19T03:22:31.975Z",
+      "updatedAt": "2026-12-19T03:22:31.975Z"
+    },
+    {
+      "id": "tbl_bd8ca9a850164121",
+      "databaseId": "db_3252ed2366194f68",
+      "schema": "invest",
+      "name": "dd_sync_task_attempt",
+      "normalizedSchema": "INVEST",
+      "normalizedName": "DD_SYNC_TASK_ATTEMPT",
+      "comment": "单表任务执行及重试历史",
+      "parseStatus": "ok",
+      "createdAt": "2026-12-19T03:22:31.975Z",
+      "updatedAt": "2026-12-19T03:22:31.975Z"
+    },
+    {
+      "id": "tbl_60058ff9f5214434",
+      "databaseId": "db_3252ed2366194f68",
+      "schema": "invest",
+      "name": "dd_sync_column_mapping",
+      "normalizedSchema": "INVEST",
+      "normalizedName": "DD_SYNC_COLUMN_MAPPING",
+      "comment": "同步字段映射",
+      "parseStatus": "ok",
+      "createdAt": "2026-12-19T03:22:31.975Z",
+      "updatedAt": "2026-12-19T03:22:31.975Z"
+    },
+    {
+      "id": "tbl_ded9fe42e5804040",
+      "databaseId": "db_3252ed2366194f68",
+      "schema": "invest",
+      "name": "dd_sync_performance_sample",
+      "normalizedSchema": "INVEST",
+      "normalizedName": "DD_SYNC_PERFORMANCE_SAMPLE",
+      "comment": "大表同步性能采样及离线瓶颈判断",
+      "parseStatus": "ok",
+      "createdAt": "2026-12-19T03:22:31.975Z",
+      "updatedAt": "2026-12-19T03:22:31.975Z"
+    },
+    {
+      "id": "tbl_df0909385eb4495f",
+      "databaseId": "db_3252ed2366194f68",
+      "schema": "invest",
+      "name": "dd_sync_job_event",
+      "normalizedSchema": "INVEST",
+      "normalizedName": "DD_SYNC_JOB_EVENT",
+      "comment": "同步作业状态及审计事件",
+      "parseStatus": "ok",
+      "createdAt": "2026-12-19T03:22:31.975Z",
+      "updatedAt": "2026-12-19T03:22:31.975Z"
+    },
+    {
+      "id": "tbl_73d0a163e77b46c4",
+      "databaseId": "db_3a7b1316837b4a7a",
+      "schema": "bropiia",
+      "name": "T_MIG_5M_20COL_20260822",
+      "normalizedSchema": "BROPIIA",
+      "normalizedName": "T_MIG_5M_20COL_20260822",
+      "comment": "",
+      "parseStatus": "ok",
+      "createdAt": "2026-12-19T03:29:38.156Z",
+      "updatedAt": "2026-12-19T03:29:38.156Z"
+    }
+  ],
+  "fields": [
+    {
+      "id": "fld_8b4fd5eb47ab48ca",
+      "tableId": "tbl_a58a3fc1a9654425",
+      "name": "job_id",
+      "normalizedName": "JOB_ID",
+      "ordinal": 1,
+      "dataTypeRaw": "VARCHAR(64)",
+      "nullable": false,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "批量作业ID，建议使用UUID",
+      "definitionRaw": "job_id                  VARCHAR(64)  NOT NULL COMMENT '批量作业ID，建议使用UUID'"
+    },
+    {
+      "id": "fld_581461f268274085",
+      "tableId": "tbl_a58a3fc1a9654425",
+      "name": "job_name",
+      "normalizedName": "JOB_NAME",
+      "ordinal": 2,
+      "dataTypeRaw": "VARCHAR(200)",
+      "nullable": false,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "作业名称",
+      "definitionRaw": "job_name                VARCHAR(200) NOT NULL COMMENT '作业名称'"
+    },
+    {
+      "id": "fld_bf1fa17c6d504eb6",
+      "tableId": "tbl_a58a3fc1a9654425",
+      "name": "status",
+      "normalizedName": "STATUS",
+      "ordinal": 3,
+      "dataTypeRaw": "VARCHAR(32)",
+      "nullable": false,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "PENDING/RUNNING/PAUSE_REQUESTED/PAUSED/CANCEL_REQUESTED/CANCELLED/PARTIAL_SUCCESS/SUCCESS/FAILED",
+      "definitionRaw": "status                  VARCHAR(32)  NOT NULL COMMENT 'PENDING/RUNNING/PAUSE_REQUESTED/PAUSED/CANCEL_REQUESTED/CANCELLED/PARTIAL_SUCCESS/SUCCESS/FAILED'"
+    },
+    {
+      "id": "fld_54b08c5811304614",
+      "tableId": "tbl_a58a3fc1a9654425",
+      "name": "pause_requested",
+      "normalizedName": "PAUSE_REQUESTED",
+      "ordinal": 4,
+      "dataTypeRaw": "TINYINT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "1表示暂停后续待执行表任务",
+      "definitionRaw": "pause_requested         TINYINT      NOT NULL DEFAULT 0 COMMENT '1表示暂停后续待执行表任务'"
+    },
+    {
+      "id": "fld_901cc988d2b344d8",
+      "tableId": "tbl_a58a3fc1a9654425",
+      "name": "cancel_requested",
+      "normalizedName": "CANCEL_REQUESTED",
+      "ordinal": 5,
+      "dataTypeRaw": "TINYINT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "1表示取消整个批量作业",
+      "definitionRaw": "cancel_requested        TINYINT      NOT NULL DEFAULT 0 COMMENT '1表示取消整个批量作业'"
+    },
+    {
+      "id": "fld_c30afade24af48b9",
+      "tableId": "tbl_a58a3fc1a9654425",
+      "name": "max_parallel_tasks",
+      "normalizedName": "MAX_PARALLEL_TASKS",
+      "ordinal": 6,
+      "dataTypeRaw": "INT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "4",
+      "comment": "同时执行的表任务数",
+      "definitionRaw": "max_parallel_tasks      INT          NOT NULL DEFAULT 4 COMMENT '同时执行的表任务数'"
+    },
+    {
+      "id": "fld_39d58084dd9e4ea2",
+      "tableId": "tbl_a58a3fc1a9654425",
+      "name": "total_tasks",
+      "normalizedName": "TOTAL_TASKS",
+      "ordinal": 7,
+      "dataTypeRaw": "INT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "表任务总数，仅作展示快照",
+      "definitionRaw": "total_tasks             INT          NOT NULL DEFAULT 0 COMMENT '表任务总数，仅作展示快照'"
+    },
+    {
+      "id": "fld_690006bbce194e7e",
+      "tableId": "tbl_a58a3fc1a9654425",
+      "name": "created_by",
+      "normalizedName": "CREATED_BY",
+      "ordinal": 8,
+      "dataTypeRaw": "VARCHAR(128)",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "创建人",
+      "definitionRaw": "created_by              VARCHAR(128)          DEFAULT NULL COMMENT '创建人'"
+    },
+    {
+      "id": "fld_37cfe67d1ecf49fa",
+      "tableId": "tbl_a58a3fc1a9654425",
+      "name": "created_at",
+      "normalizedName": "CREATED_AT",
+      "ordinal": 9,
+      "dataTypeRaw": "DATETIME(3)",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "CURRENT_TIMESTAMP(3)",
+      "comment": "",
+      "definitionRaw": "created_at              DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3)"
+    },
+    {
+      "id": "fld_df8cf7619af8497f",
+      "tableId": "tbl_a58a3fc1a9654425",
+      "name": "started_at",
+      "normalizedName": "STARTED_AT",
+      "ordinal": 10,
+      "dataTypeRaw": "DATETIME(3)",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "",
+      "definitionRaw": "started_at              DATETIME(3)           DEFAULT NULL"
+    },
+    {
+      "id": "fld_b0eb03fca74844e8",
+      "tableId": "tbl_a58a3fc1a9654425",
+      "name": "finished_at",
+      "normalizedName": "FINISHED_AT",
+      "ordinal": 11,
+      "dataTypeRaw": "DATETIME(3)",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "",
+      "definitionRaw": "finished_at             DATETIME(3)           DEFAULT NULL"
+    },
+    {
+      "id": "fld_e2a655fa74184cfe",
+      "tableId": "tbl_a58a3fc1a9654425",
+      "name": "updated_at",
+      "normalizedName": "UPDATED_AT",
+      "ordinal": 12,
+      "dataTypeRaw": "DATETIME(3)",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "CURRENT_TIMESTAMP(3)",
+      "comment": "",
+      "definitionRaw": "updated_at              DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)"
+    },
+    {
+      "id": "fld_87aab14822e34a50",
+      "tableId": "tbl_a58a3fc1a9654425",
+      "name": "elapsed_ms",
+      "normalizedName": "ELAPSED_MS",
+      "ordinal": 13,
+      "dataTypeRaw": "BIGINT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "累计执行毫秒数",
+      "definitionRaw": "elapsed_ms              BIGINT       NOT NULL DEFAULT 0 COMMENT '累计执行毫秒数'"
+    },
+    {
+      "id": "fld_4aead45467dc4d9b",
+      "tableId": "tbl_a58a3fc1a9654425",
+      "name": "worker_id",
+      "normalizedName": "WORKER_ID",
+      "ordinal": 14,
+      "dataTypeRaw": "VARCHAR(128)",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "当前调度实例标识",
+      "definitionRaw": "worker_id               VARCHAR(128)          DEFAULT NULL COMMENT '当前调度实例标识'"
+    },
+    {
+      "id": "fld_4848855b28944f99",
+      "tableId": "tbl_a58a3fc1a9654425",
+      "name": "heartbeat_at",
+      "normalizedName": "HEARTBEAT_AT",
+      "ordinal": 15,
+      "dataTypeRaw": "DATETIME(3)",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "调度器心跳，用于识别应用异常退出",
+      "definitionRaw": "heartbeat_at            DATETIME(3)           DEFAULT NULL COMMENT '调度器心跳，用于识别应用异常退出'"
+    },
+    {
+      "id": "fld_7951893142da4bb4",
+      "tableId": "tbl_a58a3fc1a9654425",
+      "name": "version_no",
+      "normalizedName": "VERSION_NO",
+      "ordinal": 16,
+      "dataTypeRaw": "BIGINT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "乐观锁版本号",
+      "definitionRaw": "version_no              BIGINT       NOT NULL DEFAULT 0 COMMENT '乐观锁版本号'"
+    },
+    {
+      "id": "fld_3129a7b9cfd74d09",
+      "tableId": "tbl_a58a3fc1a9654425",
+      "name": "last_error_code",
+      "normalizedName": "LAST_ERROR_CODE",
+      "ordinal": 17,
+      "dataTypeRaw": "VARCHAR(128)",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "",
+      "definitionRaw": "last_error_code         VARCHAR(128)          DEFAULT NULL"
+    },
+    {
+      "id": "fld_29983cb144da42b1",
+      "tableId": "tbl_a58a3fc1a9654425",
+      "name": "last_error_message",
+      "normalizedName": "LAST_ERROR_MESSAGE",
+      "ordinal": 18,
+      "dataTypeRaw": "TEXT",
+      "nullable": true,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "last_error_message      TEXT                  NULL"
+    },
+    {
+      "id": "fld_139f8664c4b34363",
+      "tableId": "tbl_a58a3fc1a9654425",
+      "name": "config_json",
+      "normalizedName": "CONFIG_JSON",
+      "ordinal": 19,
+      "dataTypeRaw": "LONGTEXT",
+      "nullable": true,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "作业级扩展配置JSON",
+      "definitionRaw": "config_json             LONGTEXT              NULL COMMENT '作业级扩展配置JSON'"
+    },
+    {
+      "id": "fld_b28666e431e1451e",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "task_id",
+      "normalizedName": "TASK_ID",
+      "ordinal": 1,
+      "dataTypeRaw": "VARCHAR(64)",
+      "nullable": false,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "表任务ID",
+      "definitionRaw": "task_id                 VARCHAR(64)  NOT NULL COMMENT '表任务ID'"
+    },
+    {
+      "id": "fld_29e82f98458d4ed5",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "job_id",
+      "normalizedName": "JOB_ID",
+      "ordinal": 2,
+      "dataTypeRaw": "VARCHAR(64)",
+      "nullable": false,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "所属批量作业ID",
+      "definitionRaw": "job_id                  VARCHAR(64)  NOT NULL COMMENT '所属批量作业ID'"
+    },
+    {
+      "id": "fld_b76094e6546d4c1d",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "task_order",
+      "normalizedName": "TASK_ORDER",
+      "ordinal": 3,
+      "dataTypeRaw": "INT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "同一作业内的执行顺序",
+      "definitionRaw": "task_order              INT          NOT NULL DEFAULT 0 COMMENT '同一作业内的执行顺序'"
+    },
+    {
+      "id": "fld_5b97659dde9449d4",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "source_sql",
+      "normalizedName": "SOURCE_SQL",
+      "ordinal": 4,
+      "dataTypeRaw": "LONGTEXT",
+      "nullable": false,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "应用根据Oracle表名和字段映射生成的源查询SQL",
+      "definitionRaw": "source_sql              LONGTEXT     NOT NULL COMMENT '应用根据Oracle表名和字段映射生成的源查询SQL'"
+    },
+    {
+      "id": "fld_25992b18f6af4741",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "source_schema",
+      "normalizedName": "SOURCE_SCHEMA",
+      "ordinal": 5,
+      "dataTypeRaw": "VARCHAR(128)",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "",
+      "definitionRaw": "source_schema           VARCHAR(128)          DEFAULT NULL"
+    },
+    {
+      "id": "fld_5156cb2e3f704102",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "source_table",
+      "normalizedName": "SOURCE_TABLE",
+      "ordinal": 6,
+      "dataTypeRaw": "VARCHAR(128)",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "复杂SQL无法识别时允许为空",
+      "definitionRaw": "source_table            VARCHAR(128)          DEFAULT NULL COMMENT '复杂SQL无法识别时允许为空'"
+    },
+    {
+      "id": "fld_42225a5e13964936",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "target_database",
+      "normalizedName": "TARGET_DATABASE",
+      "ordinal": 7,
+      "dataTypeRaw": "VARCHAR(128)",
+      "nullable": false,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "OceanBase/MySQL目标数据库",
+      "definitionRaw": "target_database         VARCHAR(128) NOT NULL COMMENT 'OceanBase/MySQL目标数据库'"
+    },
+    {
+      "id": "fld_a00a4697054c4fa7",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "target_table",
+      "normalizedName": "TARGET_TABLE",
+      "ordinal": 8,
+      "dataTypeRaw": "VARCHAR(128)",
+      "nullable": false,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "目标表名",
+      "definitionRaw": "target_table            VARCHAR(128) NOT NULL COMMENT '目标表名'"
+    },
+    {
+      "id": "fld_e54e5a97ee7c4cd3",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "status",
+      "normalizedName": "STATUS",
+      "ordinal": 9,
+      "dataTypeRaw": "VARCHAR(32)",
+      "nullable": false,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "PENDING/CHECKING/DELETING/LOADING/VERIFYING/SUCCESS/FAILED/CANCELLED/INTERRUPTED",
+      "definitionRaw": "status                  VARCHAR(32)  NOT NULL COMMENT 'PENDING/CHECKING/DELETING/LOADING/VERIFYING/SUCCESS/FAILED/CANCELLED/INTERRUPTED'"
+    },
+    {
+      "id": "fld_def9813f1b384eb5",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "stage",
+      "normalizedName": "STAGE",
+      "ordinal": 10,
+      "dataTypeRaw": "VARCHAR(32)",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "'PENDING'",
+      "comment": "当前执行阶段",
+      "definitionRaw": "stage                   VARCHAR(32)  NOT NULL DEFAULT 'PENDING' COMMENT '当前执行阶段'"
+    },
+    {
+      "id": "fld_0cb2ae336ee644a1",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "target_data_state",
+      "normalizedName": "TARGET_DATA_STATE",
+      "ordinal": 11,
+      "dataTypeRaw": "VARCHAR(32)",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "'UNCHANGED'",
+      "comment": "UNCHANGED/DELETING/EMPTY/PARTIAL/COMPLETE/UNKNOWN",
+      "definitionRaw": "target_data_state       VARCHAR(32)  NOT NULL DEFAULT 'UNCHANGED' COMMENT 'UNCHANGED/DELETING/EMPTY/PARTIAL/COMPLETE/UNKNOWN'"
+    },
+    {
+      "id": "fld_5ca09c77a6fc42d1",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "allow_partial_data",
+      "normalizedName": "ALLOW_PARTIAL_DATA",
+      "ordinal": 12,
+      "dataTypeRaw": "TINYINT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "1",
+      "comment": "允许失败或取消后目标表保留部分数据",
+      "definitionRaw": "allow_partial_data      TINYINT      NOT NULL DEFAULT 1 COMMENT '允许失败或取消后目标表保留部分数据'"
+    },
+    {
+      "id": "fld_862dea09e79148e7",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "mapping_confirmed",
+      "normalizedName": "MAPPING_CONFIRMED",
+      "ordinal": 13,
+      "dataTypeRaw": "TINYINT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "字段映射是否已确认",
+      "definitionRaw": "mapping_confirmed       TINYINT      NOT NULL DEFAULT 0 COMMENT '字段映射是否已确认'"
+    },
+    {
+      "id": "fld_53ea8b7d9824486e",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "batch_size",
+      "normalizedName": "BATCH_SIZE",
+      "ordinal": 14,
+      "dataTypeRaw": "INT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "5000",
+      "comment": "单次JDBC批量插入行数",
+      "definitionRaw": "batch_size              INT          NOT NULL DEFAULT 5000 COMMENT '单次JDBC批量插入行数'"
+    },
+    {
+      "id": "fld_9484d601f4f7455a",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "writer_parallelism",
+      "normalizedName": "WRITER_PARALLELISM",
+      "ordinal": 15,
+      "dataTypeRaw": "INT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "2",
+      "comment": "单表写入并行度",
+      "definitionRaw": "writer_parallelism      INT          NOT NULL DEFAULT 2 COMMENT '单表写入并行度'"
+    },
+    {
+      "id": "fld_3e946f53b9354c86",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "source_expected_rows",
+      "normalizedName": "SOURCE_EXPECTED_ROWS",
+      "ordinal": 16,
+      "dataTypeRaw": "BIGINT",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "同步前源端精确或估算数量",
+      "definitionRaw": "source_expected_rows    BIGINT                DEFAULT NULL COMMENT '同步前源端精确或估算数量'"
+    },
+    {
+      "id": "fld_bd7dfb9b30b04da6",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "source_count_type",
+      "normalizedName": "SOURCE_COUNT_TYPE",
+      "ordinal": 17,
+      "dataTypeRaw": "VARCHAR(16)",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "'UNKNOWN'",
+      "comment": "ESTIMATED/UNKNOWN",
+      "definitionRaw": "source_count_type       VARCHAR(16)  NOT NULL DEFAULT 'UNKNOWN' COMMENT 'ESTIMATED/UNKNOWN'"
+    },
+    {
+      "id": "fld_aa97c0dc9b7a4770",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "target_before_rows",
+      "normalizedName": "TARGET_BEFORE_ROWS",
+      "ordinal": 18,
+      "dataTypeRaw": "BIGINT",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "同步前目标数量",
+      "definitionRaw": "target_before_rows      BIGINT                DEFAULT NULL COMMENT '同步前目标数量'"
+    },
+    {
+      "id": "fld_6355a759b94f471a",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "cleanup_mode",
+      "normalizedName": "CLEANUP_MODE",
+      "ordinal": 19,
+      "dataTypeRaw": "VARCHAR(32)",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "'AUTO_DELETE'",
+      "comment": "AUTO_DELETE/MANUAL_PRE_CLEAN",
+      "definitionRaw": "cleanup_mode            VARCHAR(32)  NOT NULL DEFAULT 'AUTO_DELETE' COMMENT 'AUTO_DELETE/MANUAL_PRE_CLEAN'"
+    },
+    {
+      "id": "fld_c1a7512ff6b741d4",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "preclean_checked_at",
+      "normalizedName": "PRECLEAN_CHECKED_AT",
+      "ordinal": 20,
+      "dataTypeRaw": "DATETIME(3)",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "人工清理后的空表检查时间",
+      "definitionRaw": "preclean_checked_at     DATETIME(3)           DEFAULT NULL COMMENT '人工清理后的空表检查时间'"
+    },
+    {
+      "id": "fld_80a569135aa44292",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "deleted_rows",
+      "normalizedName": "DELETED_ROWS",
+      "ordinal": 21,
+      "dataTypeRaw": "BIGINT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "",
+      "definitionRaw": "deleted_rows            BIGINT       NOT NULL DEFAULT 0"
+    },
+    {
+      "id": "fld_c3d539554c544da3",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "read_rows",
+      "normalizedName": "READ_ROWS",
+      "ordinal": 22,
+      "dataTypeRaw": "BIGINT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "",
+      "definitionRaw": "read_rows               BIGINT       NOT NULL DEFAULT 0"
+    },
+    {
+      "id": "fld_7fedaae5d7fd4855",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "inserted_rows",
+      "normalizedName": "INSERTED_ROWS",
+      "ordinal": 23,
+      "dataTypeRaw": "BIGINT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "",
+      "definitionRaw": "inserted_rows           BIGINT       NOT NULL DEFAULT 0"
+    },
+    {
+      "id": "fld_74f714ecc71c40b9",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "rejected_rows",
+      "normalizedName": "REJECTED_ROWS",
+      "ordinal": 24,
+      "dataTypeRaw": "BIGINT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "转换或插入失败行数",
+      "definitionRaw": "rejected_rows           BIGINT       NOT NULL DEFAULT 0 COMMENT '转换或插入失败行数'"
+    },
+    {
+      "id": "fld_daa9839bd2504acf",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "target_after_rows",
+      "normalizedName": "TARGET_AFTER_ROWS",
+      "ordinal": 25,
+      "dataTypeRaw": "BIGINT",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "同步完成后的目标数量",
+      "definitionRaw": "target_after_rows       BIGINT                DEFAULT NULL COMMENT '同步完成后的目标数量'"
+    },
+    {
+      "id": "fld_405e4e20c9b143ae",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "attempt_count",
+      "normalizedName": "ATTEMPT_COUNT",
+      "ordinal": 26,
+      "dataTypeRaw": "INT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "",
+      "definitionRaw": "attempt_count           INT          NOT NULL DEFAULT 0"
+    },
+    {
+      "id": "fld_d47b9eb5b5054574",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "latest_attempt_id",
+      "normalizedName": "LATEST_ATTEMPT_ID",
+      "ordinal": 27,
+      "dataTypeRaw": "VARCHAR(64)",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "",
+      "definitionRaw": "latest_attempt_id       VARCHAR(64)           DEFAULT NULL"
+    },
+    {
+      "id": "fld_64c499e6f8d54598",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "created_at",
+      "normalizedName": "CREATED_AT",
+      "ordinal": 28,
+      "dataTypeRaw": "DATETIME(3)",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "CURRENT_TIMESTAMP(3)",
+      "comment": "",
+      "definitionRaw": "created_at              DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3)"
+    },
+    {
+      "id": "fld_c19b90966a3443ba",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "started_at",
+      "normalizedName": "STARTED_AT",
+      "ordinal": 29,
+      "dataTypeRaw": "DATETIME(3)",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "",
+      "definitionRaw": "started_at              DATETIME(3)           DEFAULT NULL"
+    },
+    {
+      "id": "fld_17308da5dde347cd",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "finished_at",
+      "normalizedName": "FINISHED_AT",
+      "ordinal": 30,
+      "dataTypeRaw": "DATETIME(3)",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "",
+      "definitionRaw": "finished_at             DATETIME(3)           DEFAULT NULL"
+    },
+    {
+      "id": "fld_57dd595c4bab41af",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "updated_at",
+      "normalizedName": "UPDATED_AT",
+      "ordinal": 31,
+      "dataTypeRaw": "DATETIME(3)",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "CURRENT_TIMESTAMP(3)",
+      "comment": "",
+      "definitionRaw": "updated_at              DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)"
+    },
+    {
+      "id": "fld_ad64ead2de9247da",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "elapsed_ms",
+      "normalizedName": "ELAPSED_MS",
+      "ordinal": 32,
+      "dataTypeRaw": "BIGINT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "",
+      "definitionRaw": "elapsed_ms              BIGINT       NOT NULL DEFAULT 0"
+    },
+    {
+      "id": "fld_37965635b0544926",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "last_error_code",
+      "normalizedName": "LAST_ERROR_CODE",
+      "ordinal": 33,
+      "dataTypeRaw": "VARCHAR(128)",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "",
+      "definitionRaw": "last_error_code         VARCHAR(128)          DEFAULT NULL"
+    },
+    {
+      "id": "fld_869ef3fce49f47b3",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "last_error_message",
+      "normalizedName": "LAST_ERROR_MESSAGE",
+      "ordinal": 34,
+      "dataTypeRaw": "TEXT",
+      "nullable": true,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "last_error_message      TEXT                  NULL"
+    },
+    {
+      "id": "fld_1350af4e9c32430b",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "options_json",
+      "normalizedName": "OPTIONS_JSON",
+      "ordinal": 35,
+      "dataTypeRaw": "LONGTEXT",
+      "nullable": true,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "表任务扩展配置JSON",
+      "definitionRaw": "options_json            LONGTEXT              NULL COMMENT '表任务扩展配置JSON'"
+    },
+    {
+      "id": "fld_b34cdb86733e4772",
+      "tableId": "tbl_bd8ca9a850164121",
+      "name": "attempt_id",
+      "normalizedName": "ATTEMPT_ID",
+      "ordinal": 1,
+      "dataTypeRaw": "VARCHAR(64)",
+      "nullable": false,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "单次执行ID",
+      "definitionRaw": "attempt_id              VARCHAR(64)  NOT NULL COMMENT '单次执行ID'"
+    },
+    {
+      "id": "fld_3a6361b9dcc94eca",
+      "tableId": "tbl_bd8ca9a850164121",
+      "name": "task_id",
+      "normalizedName": "TASK_ID",
+      "ordinal": 2,
+      "dataTypeRaw": "VARCHAR(64)",
+      "nullable": false,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "表任务ID",
+      "definitionRaw": "task_id                 VARCHAR(64)  NOT NULL COMMENT '表任务ID'"
+    },
+    {
+      "id": "fld_a8bc211af3c04f39",
+      "tableId": "tbl_bd8ca9a850164121",
+      "name": "job_id",
+      "normalizedName": "JOB_ID",
+      "ordinal": 3,
+      "dataTypeRaw": "VARCHAR(64)",
+      "nullable": false,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "批量作业ID，冗余便于查询",
+      "definitionRaw": "job_id                  VARCHAR(64)  NOT NULL COMMENT '批量作业ID，冗余便于查询'"
+    },
+    {
+      "id": "fld_cd180bebd75f4635",
+      "tableId": "tbl_bd8ca9a850164121",
+      "name": "attempt_no",
+      "normalizedName": "ATTEMPT_NO",
+      "ordinal": 4,
+      "dataTypeRaw": "INT",
+      "nullable": false,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "从1开始的重试序号",
+      "definitionRaw": "attempt_no              INT          NOT NULL COMMENT '从1开始的重试序号'"
+    },
+    {
+      "id": "fld_66d566cb59ee4942",
+      "tableId": "tbl_bd8ca9a850164121",
+      "name": "status",
+      "normalizedName": "STATUS",
+      "ordinal": 5,
+      "dataTypeRaw": "VARCHAR(32)",
+      "nullable": false,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "RUNNING/SUCCESS/FAILED/CANCELLED/INTERRUPTED",
+      "definitionRaw": "status                  VARCHAR(32)  NOT NULL COMMENT 'RUNNING/SUCCESS/FAILED/CANCELLED/INTERRUPTED'"
+    },
+    {
+      "id": "fld_5e493efdcfe24f34",
+      "tableId": "tbl_bd8ca9a850164121",
+      "name": "stage",
+      "normalizedName": "STAGE",
+      "ordinal": 6,
+      "dataTypeRaw": "VARCHAR(32)",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "'CHECKING'",
+      "comment": "",
+      "definitionRaw": "stage                   VARCHAR(32)  NOT NULL DEFAULT 'CHECKING'"
+    },
+    {
+      "id": "fld_99638d3262f04e20",
+      "tableId": "tbl_bd8ca9a850164121",
+      "name": "worker_id",
+      "normalizedName": "WORKER_ID",
+      "ordinal": 7,
+      "dataTypeRaw": "VARCHAR(128)",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "",
+      "definitionRaw": "worker_id               VARCHAR(128)          DEFAULT NULL"
+    },
+    {
+      "id": "fld_e0f5e2fe0a4243e3",
+      "tableId": "tbl_bd8ca9a850164121",
+      "name": "heartbeat_at",
+      "normalizedName": "HEARTBEAT_AT",
+      "ordinal": 8,
+      "dataTypeRaw": "DATETIME(3)",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "",
+      "definitionRaw": "heartbeat_at            DATETIME(3)           DEFAULT NULL"
+    },
+    {
+      "id": "fld_f6f936fd31114e73",
+      "tableId": "tbl_bd8ca9a850164121",
+      "name": "started_at",
+      "normalizedName": "STARTED_AT",
+      "ordinal": 9,
+      "dataTypeRaw": "DATETIME(3)",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "CURRENT_TIMESTAMP(3)",
+      "comment": "",
+      "definitionRaw": "started_at              DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3)"
+    },
+    {
+      "id": "fld_9a058799f2764649",
+      "tableId": "tbl_bd8ca9a850164121",
+      "name": "finished_at",
+      "normalizedName": "FINISHED_AT",
+      "ordinal": 10,
+      "dataTypeRaw": "DATETIME(3)",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "",
+      "definitionRaw": "finished_at             DATETIME(3)           DEFAULT NULL"
+    },
+    {
+      "id": "fld_03658d60753f42c1",
+      "tableId": "tbl_bd8ca9a850164121",
+      "name": "elapsed_ms",
+      "normalizedName": "ELAPSED_MS",
+      "ordinal": 11,
+      "dataTypeRaw": "BIGINT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "",
+      "definitionRaw": "elapsed_ms              BIGINT       NOT NULL DEFAULT 0"
+    },
+    {
+      "id": "fld_6048f36cf5f14524",
+      "tableId": "tbl_bd8ca9a850164121",
+      "name": "source_expected_rows",
+      "normalizedName": "SOURCE_EXPECTED_ROWS",
+      "ordinal": 12,
+      "dataTypeRaw": "BIGINT",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "",
+      "definitionRaw": "source_expected_rows    BIGINT                DEFAULT NULL"
+    },
+    {
+      "id": "fld_cd73c54497a74e27",
+      "tableId": "tbl_bd8ca9a850164121",
+      "name": "target_before_rows",
+      "normalizedName": "TARGET_BEFORE_ROWS",
+      "ordinal": 13,
+      "dataTypeRaw": "BIGINT",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "",
+      "definitionRaw": "target_before_rows      BIGINT                DEFAULT NULL"
+    },
+    {
+      "id": "fld_022a15104ca949bd",
+      "tableId": "tbl_bd8ca9a850164121",
+      "name": "deleted_rows",
+      "normalizedName": "DELETED_ROWS",
+      "ordinal": 14,
+      "dataTypeRaw": "BIGINT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "",
+      "definitionRaw": "deleted_rows            BIGINT       NOT NULL DEFAULT 0"
+    },
+    {
+      "id": "fld_32e8d037df7b421a",
+      "tableId": "tbl_bd8ca9a850164121",
+      "name": "read_rows",
+      "normalizedName": "READ_ROWS",
+      "ordinal": 15,
+      "dataTypeRaw": "BIGINT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "",
+      "definitionRaw": "read_rows               BIGINT       NOT NULL DEFAULT 0"
+    },
+    {
+      "id": "fld_161f9f9c3e824a2c",
+      "tableId": "tbl_bd8ca9a850164121",
+      "name": "inserted_rows",
+      "normalizedName": "INSERTED_ROWS",
+      "ordinal": 16,
+      "dataTypeRaw": "BIGINT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "",
+      "definitionRaw": "inserted_rows           BIGINT       NOT NULL DEFAULT 0"
+    },
+    {
+      "id": "fld_0df55850e89d4143",
+      "tableId": "tbl_bd8ca9a850164121",
+      "name": "rejected_rows",
+      "normalizedName": "REJECTED_ROWS",
+      "ordinal": 17,
+      "dataTypeRaw": "BIGINT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "",
+      "definitionRaw": "rejected_rows           BIGINT       NOT NULL DEFAULT 0"
+    },
+    {
+      "id": "fld_5def25af3af14aa5",
+      "tableId": "tbl_bd8ca9a850164121",
+      "name": "target_after_rows",
+      "normalizedName": "TARGET_AFTER_ROWS",
+      "ordinal": 18,
+      "dataTypeRaw": "BIGINT",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "",
+      "definitionRaw": "target_after_rows       BIGINT                DEFAULT NULL"
+    },
+    {
+      "id": "fld_50df85f087ec4a63",
+      "tableId": "tbl_bd8ca9a850164121",
+      "name": "committed_batches",
+      "normalizedName": "COMMITTED_BATCHES",
+      "ordinal": 19,
+      "dataTypeRaw": "BIGINT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "已提交批次数",
+      "definitionRaw": "committed_batches       BIGINT       NOT NULL DEFAULT 0 COMMENT '已提交批次数'"
+    },
+    {
+      "id": "fld_f2164c2210644377",
+      "tableId": "tbl_bd8ca9a850164121",
+      "name": "checkpoint_json",
+      "normalizedName": "CHECKPOINT_JSON",
+      "ordinal": 20,
+      "dataTypeRaw": "LONGTEXT",
+      "nullable": true,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "诊断检查点；第一版重试仍从头同步",
+      "definitionRaw": "checkpoint_json         LONGTEXT              NULL COMMENT '诊断检查点；第一版重试仍从头同步'"
+    },
+    {
+      "id": "fld_4f5c966e9a5a42db",
+      "tableId": "tbl_bd8ca9a850164121",
+      "name": "error_code",
+      "normalizedName": "ERROR_CODE",
+      "ordinal": 21,
+      "dataTypeRaw": "VARCHAR(128)",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "",
+      "definitionRaw": "error_code              VARCHAR(128)          DEFAULT NULL"
+    },
+    {
+      "id": "fld_6521d94120fb4cea",
+      "tableId": "tbl_bd8ca9a850164121",
+      "name": "error_message",
+      "normalizedName": "ERROR_MESSAGE",
+      "ordinal": 22,
+      "dataTypeRaw": "TEXT",
+      "nullable": true,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "error_message           TEXT                  NULL"
+    },
+    {
+      "id": "fld_a7f19b1537ed457b",
+      "tableId": "tbl_bd8ca9a850164121",
+      "name": "error_detail",
+      "normalizedName": "ERROR_DETAIL",
+      "ordinal": 23,
+      "dataTypeRaw": "LONGTEXT",
+      "nullable": true,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "error_detail            LONGTEXT              NULL"
+    },
+    {
+      "id": "fld_7bc8e8d1bc6541a2",
+      "tableId": "tbl_60058ff9f5214434",
+      "name": "mapping_id",
+      "normalizedName": "MAPPING_ID",
+      "ordinal": 1,
+      "dataTypeRaw": "BIGINT",
+      "nullable": false,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "mapping_id              BIGINT       NOT NULL AUTO_INCREMENT"
+    },
+    {
+      "id": "fld_086faf3247c44a94",
+      "tableId": "tbl_60058ff9f5214434",
+      "name": "task_id",
+      "normalizedName": "TASK_ID",
+      "ordinal": 2,
+      "dataTypeRaw": "VARCHAR(64)",
+      "nullable": false,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "表任务ID",
+      "definitionRaw": "task_id                 VARCHAR(64)  NOT NULL COMMENT '表任务ID'"
+    },
+    {
+      "id": "fld_6530b7256fc54f5b",
+      "tableId": "tbl_60058ff9f5214434",
+      "name": "mapping_order",
+      "normalizedName": "MAPPING_ORDER",
+      "ordinal": 3,
+      "dataTypeRaw": "INT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "",
+      "definitionRaw": "mapping_order           INT          NOT NULL DEFAULT 0"
+    },
+    {
+      "id": "fld_e615af66299d4d83",
+      "tableId": "tbl_60058ff9f5214434",
+      "name": "source_column",
+      "normalizedName": "SOURCE_COLUMN",
+      "ordinal": 4,
+      "dataTypeRaw": "VARCHAR(128)",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "Oracle查询结果字段；使用默认值时可为空",
+      "definitionRaw": "source_column           VARCHAR(128)          DEFAULT NULL COMMENT 'Oracle查询结果字段；使用默认值时可为空'"
+    },
+    {
+      "id": "fld_4a02cc89c14c4b0c",
+      "tableId": "tbl_60058ff9f5214434",
+      "name": "target_column",
+      "normalizedName": "TARGET_COLUMN",
+      "ordinal": 5,
+      "dataTypeRaw": "VARCHAR(128)",
+      "nullable": false,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "目标字段",
+      "definitionRaw": "target_column           VARCHAR(128) NOT NULL COMMENT '目标字段'"
+    },
+    {
+      "id": "fld_a6b927c198614025",
+      "tableId": "tbl_60058ff9f5214434",
+      "name": "source_type_name",
+      "normalizedName": "SOURCE_TYPE_NAME",
+      "ordinal": 6,
+      "dataTypeRaw": "VARCHAR(128)",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "",
+      "definitionRaw": "source_type_name        VARCHAR(128)          DEFAULT NULL"
+    },
+    {
+      "id": "fld_4ad10cbffbd34088",
+      "tableId": "tbl_60058ff9f5214434",
+      "name": "source_jdbc_type",
+      "normalizedName": "SOURCE_JDBC_TYPE",
+      "ordinal": 7,
+      "dataTypeRaw": "INT",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "",
+      "definitionRaw": "source_jdbc_type        INT                   DEFAULT NULL"
+    },
+    {
+      "id": "fld_f989a71cfe6e4ef3",
+      "tableId": "tbl_60058ff9f5214434",
+      "name": "target_type_name",
+      "normalizedName": "TARGET_TYPE_NAME",
+      "ordinal": 8,
+      "dataTypeRaw": "VARCHAR(128)",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "",
+      "definitionRaw": "target_type_name        VARCHAR(128)          DEFAULT NULL"
+    },
+    {
+      "id": "fld_d3a7230d2aec4a95",
+      "tableId": "tbl_60058ff9f5214434",
+      "name": "target_jdbc_type",
+      "normalizedName": "TARGET_JDBC_TYPE",
+      "ordinal": 9,
+      "dataTypeRaw": "INT",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "",
+      "definitionRaw": "target_jdbc_type        INT                   DEFAULT NULL"
+    },
+    {
+      "id": "fld_0aa7fe79ce3b469f",
+      "tableId": "tbl_60058ff9f5214434",
+      "name": "conversion_strategy",
+      "normalizedName": "CONVERSION_STRATEGY",
+      "ordinal": 10,
+      "dataTypeRaw": "VARCHAR(32)",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "'DIRECT'",
+      "comment": "DIRECT/BUILT_IN/DEFAULT_VALUE/CONSTANT/SKIP",
+      "definitionRaw": "conversion_strategy     VARCHAR(32)  NOT NULL DEFAULT 'DIRECT' COMMENT 'DIRECT/BUILT_IN/DEFAULT_VALUE/CONSTANT/SKIP'"
+    },
+    {
+      "id": "fld_55f8f0effb6843ba",
+      "tableId": "tbl_60058ff9f5214434",
+      "name": "constant_value",
+      "normalizedName": "CONSTANT_VALUE",
+      "ordinal": 11,
+      "dataTypeRaw": "LONGTEXT",
+      "nullable": true,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "constant_value          LONGTEXT              NULL"
+    },
+    {
+      "id": "fld_2a2c352e7b2944c0",
+      "tableId": "tbl_60058ff9f5214434",
+      "name": "enabled",
+      "normalizedName": "ENABLED",
+      "ordinal": 12,
+      "dataTypeRaw": "TINYINT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "1",
+      "comment": "",
+      "definitionRaw": "enabled                 TINYINT      NOT NULL DEFAULT 1"
+    },
+    {
+      "id": "fld_76fcc0c28bae49ff",
+      "tableId": "tbl_60058ff9f5214434",
+      "name": "compatibility_status",
+      "normalizedName": "COMPATIBILITY_STATUS",
+      "ordinal": 13,
+      "dataTypeRaw": "VARCHAR(32)",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "'UNKNOWN'",
+      "comment": "COMPATIBLE/CONVERTIBLE/INCOMPATIBLE/UNKNOWN",
+      "definitionRaw": "compatibility_status    VARCHAR(32)  NOT NULL DEFAULT 'UNKNOWN' COMMENT 'COMPATIBLE/CONVERTIBLE/INCOMPATIBLE/UNKNOWN'"
+    },
+    {
+      "id": "fld_5ef2931d1a564347",
+      "tableId": "tbl_60058ff9f5214434",
+      "name": "warning_message",
+      "normalizedName": "WARNING_MESSAGE",
+      "ordinal": 14,
+      "dataTypeRaw": "VARCHAR(1000)",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "",
+      "definitionRaw": "warning_message         VARCHAR(1000)         DEFAULT NULL"
+    },
+    {
+      "id": "fld_1d988da289b049f0",
+      "tableId": "tbl_60058ff9f5214434",
+      "name": "created_at",
+      "normalizedName": "CREATED_AT",
+      "ordinal": 15,
+      "dataTypeRaw": "DATETIME(3)",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "CURRENT_TIMESTAMP(3)",
+      "comment": "",
+      "definitionRaw": "created_at              DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3)"
+    },
+    {
+      "id": "fld_96267cbe78204680",
+      "tableId": "tbl_60058ff9f5214434",
+      "name": "updated_at",
+      "normalizedName": "UPDATED_AT",
+      "ordinal": 16,
+      "dataTypeRaw": "DATETIME(3)",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "CURRENT_TIMESTAMP(3)",
+      "comment": "",
+      "definitionRaw": "updated_at              DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)"
+    },
+    {
+      "id": "fld_0c561ac81a8348d2",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": "sample_id",
+      "normalizedName": "SAMPLE_ID",
+      "ordinal": 1,
+      "dataTypeRaw": "BIGINT",
+      "nullable": false,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "sample_id               BIGINT       NOT NULL AUTO_INCREMENT"
+    },
+    {
+      "id": "fld_f1f69c53a9cd4259",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": "job_id",
+      "normalizedName": "JOB_ID",
+      "ordinal": 2,
+      "dataTypeRaw": "VARCHAR(64)",
+      "nullable": false,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "job_id                  VARCHAR(64)  NOT NULL"
+    },
+    {
+      "id": "fld_fbe5b8e177ea4920",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": "task_id",
+      "normalizedName": "TASK_ID",
+      "ordinal": 3,
+      "dataTypeRaw": "VARCHAR(64)",
+      "nullable": false,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "task_id                 VARCHAR(64)  NOT NULL"
+    },
+    {
+      "id": "fld_6b02b59f9d1b4795",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": "attempt_id",
+      "normalizedName": "ATTEMPT_ID",
+      "ordinal": 4,
+      "dataTypeRaw": "VARCHAR(64)",
+      "nullable": false,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "attempt_id              VARCHAR(64)  NOT NULL"
+    },
+    {
+      "id": "fld_f5743b9665c74f1b",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": "sampled_at",
+      "normalizedName": "SAMPLED_AT",
+      "ordinal": 5,
+      "dataTypeRaw": "DATETIME(3)",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "CURRENT_TIMESTAMP(3)",
+      "comment": "",
+      "definitionRaw": "sampled_at              DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3)"
+    },
+    {
+      "id": "fld_08b0db3893ca48eb",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": "elapsed_ms",
+      "normalizedName": "ELAPSED_MS",
+      "ordinal": 6,
+      "dataTypeRaw": "BIGINT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "",
+      "definitionRaw": "elapsed_ms              BIGINT       NOT NULL DEFAULT 0"
+    },
+    {
+      "id": "fld_5e2aaa13152e4787",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": "read_rows",
+      "normalizedName": "READ_ROWS",
+      "ordinal": 7,
+      "dataTypeRaw": "BIGINT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "",
+      "definitionRaw": "read_rows               BIGINT       NOT NULL DEFAULT 0"
+    },
+    {
+      "id": "fld_43e9294e3ed7402d",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": "inserted_rows",
+      "normalizedName": "INSERTED_ROWS",
+      "ordinal": 8,
+      "dataTypeRaw": "BIGINT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "",
+      "definitionRaw": "inserted_rows           BIGINT       NOT NULL DEFAULT 0"
+    },
+    {
+      "id": "fld_6fb75d34669c4e16",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": "rejected_rows",
+      "normalizedName": "REJECTED_ROWS",
+      "ordinal": 9,
+      "dataTypeRaw": "BIGINT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "",
+      "definitionRaw": "rejected_rows           BIGINT       NOT NULL DEFAULT 0"
+    },
+    {
+      "id": "fld_e89cd29c1fae4650",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": "committed_batches",
+      "normalizedName": "COMMITTED_BATCHES",
+      "ordinal": 10,
+      "dataTypeRaw": "BIGINT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "",
+      "definitionRaw": "committed_batches       BIGINT       NOT NULL DEFAULT 0"
+    },
+    {
+      "id": "fld_ed842749a24e4909",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": "read_rows_per_second",
+      "normalizedName": "READ_ROWS_PER_SECOND",
+      "ordinal": 11,
+      "dataTypeRaw": "DECIMAL(16,2)",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "",
+      "definitionRaw": "read_rows_per_second    DECIMAL(16,2) NOT NULL DEFAULT 0"
+    },
+    {
+      "id": "fld_59e006dcc7e04ded",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": "write_rows_per_second",
+      "normalizedName": "WRITE_ROWS_PER_SECOND",
+      "ordinal": 12,
+      "dataTypeRaw": "DECIMAL(16,2)",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "",
+      "definitionRaw": "write_rows_per_second   DECIMAL(16,2) NOT NULL DEFAULT 0"
+    },
+    {
+      "id": "fld_fd27899d08ba405e",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": "queue_depth",
+      "normalizedName": "QUEUE_DEPTH",
+      "ordinal": 13,
+      "dataTypeRaw": "INT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "",
+      "definitionRaw": "queue_depth             INT          NOT NULL DEFAULT 0"
+    },
+    {
+      "id": "fld_6132c8ab30624bc0",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": "queue_capacity",
+      "normalizedName": "QUEUE_CAPACITY",
+      "ordinal": 14,
+      "dataTypeRaw": "INT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "",
+      "definitionRaw": "queue_capacity          INT          NOT NULL DEFAULT 0"
+    },
+    {
+      "id": "fld_d182bae49fbe4241",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": "average_batch_ms",
+      "normalizedName": "AVERAGE_BATCH_MS",
+      "ordinal": 15,
+      "dataTypeRaw": "DECIMAL(16,2)",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "",
+      "definitionRaw": "average_batch_ms        DECIMAL(16,2) NOT NULL DEFAULT 0"
+    },
+    {
+      "id": "fld_067116fdc48b4bb5",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": "reader_active_ms",
+      "normalizedName": "READER_ACTIVE_MS",
+      "ordinal": 16,
+      "dataTypeRaw": "BIGINT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "",
+      "definitionRaw": "reader_active_ms        BIGINT       NOT NULL DEFAULT 0"
+    },
+    {
+      "id": "fld_ffbe54e0c1f24d10",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": "reader_queue_wait_ms",
+      "normalizedName": "READER_QUEUE_WAIT_MS",
+      "ordinal": 17,
+      "dataTypeRaw": "BIGINT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "",
+      "definitionRaw": "reader_queue_wait_ms    BIGINT       NOT NULL DEFAULT 0"
+    },
+    {
+      "id": "fld_488090ba9ea843c3",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": "writer_data_wait_ms",
+      "normalizedName": "WRITER_DATA_WAIT_MS",
+      "ordinal": 18,
+      "dataTypeRaw": "BIGINT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "",
+      "definitionRaw": "writer_data_wait_ms     BIGINT       NOT NULL DEFAULT 0"
+    },
+    {
+      "id": "fld_07e3eab0caa44f7c",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": "writer_bind_ms",
+      "normalizedName": "WRITER_BIND_MS",
+      "ordinal": 19,
+      "dataTypeRaw": "BIGINT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "",
+      "definitionRaw": "writer_bind_ms          BIGINT       NOT NULL DEFAULT 0"
+    },
+    {
+      "id": "fld_ed674c87bb8b43eb",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": "writer_execute_ms",
+      "normalizedName": "WRITER_EXECUTE_MS",
+      "ordinal": 20,
+      "dataTypeRaw": "BIGINT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "",
+      "definitionRaw": "writer_execute_ms       BIGINT       NOT NULL DEFAULT 0"
+    },
+    {
+      "id": "fld_af98acc54bf54971",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": "writer_commit_ms",
+      "normalizedName": "WRITER_COMMIT_MS",
+      "ordinal": 21,
+      "dataTypeRaw": "BIGINT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "",
+      "definitionRaw": "writer_commit_ms        BIGINT       NOT NULL DEFAULT 0"
+    },
+    {
+      "id": "fld_3285974d147543c9",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": "jvm_used_mb",
+      "normalizedName": "JVM_USED_MB",
+      "ordinal": 22,
+      "dataTypeRaw": "BIGINT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "",
+      "definitionRaw": "jvm_used_mb             BIGINT       NOT NULL DEFAULT 0"
+    },
+    {
+      "id": "fld_470c6d7d9bb5466b",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": "jvm_max_mb",
+      "normalizedName": "JVM_MAX_MB",
+      "ordinal": 23,
+      "dataTypeRaw": "BIGINT",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "0",
+      "comment": "",
+      "definitionRaw": "jvm_max_mb              BIGINT       NOT NULL DEFAULT 0"
+    },
+    {
+      "id": "fld_f4d2c16a011046d0",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": "process_cpu_percent",
+      "normalizedName": "PROCESS_CPU_PERCENT",
+      "ordinal": 24,
+      "dataTypeRaw": "DECIMAL(6,2)",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "",
+      "definitionRaw": "process_cpu_percent     DECIMAL(6,2)          DEFAULT NULL"
+    },
+    {
+      "id": "fld_5e7e60c7e46d4fb7",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": "system_cpu_percent",
+      "normalizedName": "SYSTEM_CPU_PERCENT",
+      "ordinal": 25,
+      "dataTypeRaw": "DECIMAL(6,2)",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "",
+      "definitionRaw": "system_cpu_percent      DECIMAL(6,2)          DEFAULT NULL"
+    },
+    {
+      "id": "fld_ec57fee9e84a487e",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": "bottleneck_type",
+      "normalizedName": "BOTTLENECK_TYPE",
+      "ordinal": 26,
+      "dataTypeRaw": "VARCHAR(32)",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "'WARMING_UP'",
+      "comment": "WARMING_UP/TARGET_WRITE/SOURCE_READ/JVM_MEMORY/APPLICATION_CPU/BALANCED",
+      "definitionRaw": "bottleneck_type         VARCHAR(32)  NOT NULL DEFAULT 'WARMING_UP' COMMENT 'WARMING_UP/TARGET_WRITE/SOURCE_READ/JVM_MEMORY/APPLICATION_CPU/BALANCED'"
+    },
+    {
+      "id": "fld_2aad6440bed34bbf",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": "bottleneck_detail",
+      "normalizedName": "BOTTLENECK_DETAIL",
+      "ordinal": 27,
+      "dataTypeRaw": "VARCHAR(1000)",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "",
+      "definitionRaw": "bottleneck_detail       VARCHAR(1000)         DEFAULT NULL"
+    },
+    {
+      "id": "fld_b54aeb56364e4234",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": "recommendation",
+      "normalizedName": "RECOMMENDATION",
+      "ordinal": 28,
+      "dataTypeRaw": "VARCHAR(1000)",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "",
+      "definitionRaw": "recommendation          VARCHAR(1000)         DEFAULT NULL"
+    },
+    {
+      "id": "fld_b41b3d3822884441",
+      "tableId": "tbl_df0909385eb4495f",
+      "name": "event_id",
+      "normalizedName": "EVENT_ID",
+      "ordinal": 1,
+      "dataTypeRaw": "BIGINT",
+      "nullable": false,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "event_id                BIGINT       NOT NULL AUTO_INCREMENT"
+    },
+    {
+      "id": "fld_772cc99416a94eae",
+      "tableId": "tbl_df0909385eb4495f",
+      "name": "job_id",
+      "normalizedName": "JOB_ID",
+      "ordinal": 2,
+      "dataTypeRaw": "VARCHAR(64)",
+      "nullable": false,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "job_id                  VARCHAR(64)  NOT NULL"
+    },
+    {
+      "id": "fld_0c10d31bfe664ecb",
+      "tableId": "tbl_df0909385eb4495f",
+      "name": "task_id",
+      "normalizedName": "TASK_ID",
+      "ordinal": 3,
+      "dataTypeRaw": "VARCHAR(64)",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "",
+      "definitionRaw": "task_id                 VARCHAR(64)           DEFAULT NULL"
+    },
+    {
+      "id": "fld_42da185cf48e4f48",
+      "tableId": "tbl_df0909385eb4495f",
+      "name": "attempt_id",
+      "normalizedName": "ATTEMPT_ID",
+      "ordinal": 4,
+      "dataTypeRaw": "VARCHAR(64)",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "",
+      "definitionRaw": "attempt_id              VARCHAR(64)           DEFAULT NULL"
+    },
+    {
+      "id": "fld_5d1c0ab42eb94674",
+      "tableId": "tbl_df0909385eb4495f",
+      "name": "event_type",
+      "normalizedName": "EVENT_TYPE",
+      "ordinal": 5,
+      "dataTypeRaw": "VARCHAR(64)",
+      "nullable": false,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "状态变化、用户操作、错误等事件类型",
+      "definitionRaw": "event_type              VARCHAR(64)  NOT NULL COMMENT '状态变化、用户操作、错误等事件类型'"
+    },
+    {
+      "id": "fld_24438e4079fc4679",
+      "tableId": "tbl_df0909385eb4495f",
+      "name": "event_level",
+      "normalizedName": "EVENT_LEVEL",
+      "ordinal": 6,
+      "dataTypeRaw": "VARCHAR(16)",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "'INFO'",
+      "comment": "INFO/WARN/ERROR",
+      "definitionRaw": "event_level             VARCHAR(16)  NOT NULL DEFAULT 'INFO' COMMENT 'INFO/WARN/ERROR'"
+    },
+    {
+      "id": "fld_5de1fb8ad8774d0e",
+      "tableId": "tbl_df0909385eb4495f",
+      "name": "message",
+      "normalizedName": "MESSAGE",
+      "ordinal": 7,
+      "dataTypeRaw": "VARCHAR(2000)",
+      "nullable": true,
+      "hasDefault": true,
+      "defaultRaw": "NULL",
+      "comment": "",
+      "definitionRaw": "message                 VARCHAR(2000)         DEFAULT NULL"
+    },
+    {
+      "id": "fld_9ce2281afad6452f",
+      "tableId": "tbl_df0909385eb4495f",
+      "name": "detail_json",
+      "normalizedName": "DETAIL_JSON",
+      "ordinal": 8,
+      "dataTypeRaw": "LONGTEXT",
+      "nullable": true,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "detail_json             LONGTEXT              NULL"
+    },
+    {
+      "id": "fld_bb43d0b921634e48",
+      "tableId": "tbl_df0909385eb4495f",
+      "name": "created_at",
+      "normalizedName": "CREATED_AT",
+      "ordinal": 9,
+      "dataTypeRaw": "DATETIME(3)",
+      "nullable": false,
+      "hasDefault": true,
+      "defaultRaw": "CURRENT_TIMESTAMP(3)",
+      "comment": "",
+      "definitionRaw": "created_at              DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3)"
+    },
+    {
+      "id": "fld_536520dbd15c4e56",
+      "tableId": "tbl_73d0a163e77b46c4",
+      "name": "ID",
+      "normalizedName": "ID",
+      "ordinal": 1,
+      "dataTypeRaw": "DECIMAL(12,0)",
+      "nullable": false,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "ID              DECIMAL(12,0) NOT NULL"
+    },
+    {
+      "id": "fld_72ae584ed0f14171",
+      "tableId": "tbl_73d0a163e77b46c4",
+      "name": "C_CHAR",
+      "normalizedName": "C_CHAR",
+      "ordinal": 2,
+      "dataTypeRaw": "CHAR(8)",
+      "nullable": true,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "C_CHAR          CHAR(8)"
+    },
+    {
+      "id": "fld_99ac16ee207540cc",
+      "tableId": "tbl_73d0a163e77b46c4",
+      "name": "C_VARCHAR",
+      "normalizedName": "C_VARCHAR",
+      "ordinal": 3,
+      "dataTypeRaw": "VARCHAR(40)",
+      "nullable": true,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "C_VARCHAR       VARCHAR(40)"
+    },
+    {
+      "id": "fld_e5fa626a7a10425f",
+      "tableId": "tbl_73d0a163e77b46c4",
+      "name": "C_NCHAR",
+      "normalizedName": "C_NCHAR",
+      "ordinal": 4,
+      "dataTypeRaw": "CHAR(8)",
+      "nullable": true,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "C_NCHAR         CHAR(8)"
+    },
+    {
+      "id": "fld_ea0c4f204c6646c9",
+      "tableId": "tbl_73d0a163e77b46c4",
+      "name": "C_NVARCHAR",
+      "normalizedName": "C_NVARCHAR",
+      "ordinal": 5,
+      "dataTypeRaw": "VARCHAR(40)",
+      "nullable": true,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "C_NVARCHAR      VARCHAR(40)"
+    },
+    {
+      "id": "fld_4c623ad1d0af4090",
+      "tableId": "tbl_73d0a163e77b46c4",
+      "name": "C_SMALL_INT",
+      "normalizedName": "C_SMALL_INT",
+      "ordinal": 6,
+      "dataTypeRaw": "SMALLINT",
+      "nullable": true,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "C_SMALL_INT     SMALLINT"
+    },
+    {
+      "id": "fld_31674e00c8e64d7b",
+      "tableId": "tbl_73d0a163e77b46c4",
+      "name": "C_INT",
+      "normalizedName": "C_INT",
+      "ordinal": 7,
+      "dataTypeRaw": "INT",
+      "nullable": true,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "C_INT           INT"
+    },
+    {
+      "id": "fld_ce6c44a023ee4774",
+      "tableId": "tbl_73d0a163e77b46c4",
+      "name": "C_BIG_INT",
+      "normalizedName": "C_BIG_INT",
+      "ordinal": 8,
+      "dataTypeRaw": "DECIMAL(19,0)",
+      "nullable": true,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "C_BIG_INT       DECIMAL(19,0)"
+    },
+    {
+      "id": "fld_ca00d4390b5847fa",
+      "tableId": "tbl_73d0a163e77b46c4",
+      "name": "C_DECIMAL",
+      "normalizedName": "C_DECIMAL",
+      "ordinal": 9,
+      "dataTypeRaw": "DECIMAL(18,4)",
+      "nullable": true,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "C_DECIMAL       DECIMAL(18,4)"
+    },
+    {
+      "id": "fld_dcf2b5b4491d4936",
+      "tableId": "tbl_73d0a163e77b46c4",
+      "name": "C_NUMERIC",
+      "normalizedName": "C_NUMERIC",
+      "ordinal": 10,
+      "dataTypeRaw": "DECIMAL(30,8)",
+      "nullable": true,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "C_NUMERIC       DECIMAL(30,8)"
+    },
+    {
+      "id": "fld_6fcf3fd291c840e1",
+      "tableId": "tbl_73d0a163e77b46c4",
+      "name": "C_FLOAT",
+      "normalizedName": "C_FLOAT",
+      "ordinal": 11,
+      "dataTypeRaw": "DOUBLE",
+      "nullable": true,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "C_FLOAT         DOUBLE"
+    },
+    {
+      "id": "fld_795fb9891036484d",
+      "tableId": "tbl_73d0a163e77b46c4",
+      "name": "C_BINARY_FLOAT",
+      "normalizedName": "C_BINARY_FLOAT",
+      "ordinal": 12,
+      "dataTypeRaw": "FLOAT",
+      "nullable": true,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "C_BINARY_FLOAT  FLOAT"
+    },
+    {
+      "id": "fld_12254ad594294424",
+      "tableId": "tbl_73d0a163e77b46c4",
+      "name": "C_BINARY_DOUBLE",
+      "normalizedName": "C_BINARY_DOUBLE",
+      "ordinal": 13,
+      "dataTypeRaw": "DOUBLE",
+      "nullable": true,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "C_BINARY_DOUBLE DOUBLE"
+    },
+    {
+      "id": "fld_e4be9f88a62742b5",
+      "tableId": "tbl_73d0a163e77b46c4",
+      "name": "C_DATE",
+      "normalizedName": "C_DATE",
+      "ordinal": 14,
+      "dataTypeRaw": "DATETIME",
+      "nullable": true,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "C_DATE          DATETIME"
+    },
+    {
+      "id": "fld_c0a0061bb52847bb",
+      "tableId": "tbl_73d0a163e77b46c4",
+      "name": "C_TIMESTAMP",
+      "normalizedName": "C_TIMESTAMP",
+      "ordinal": 15,
+      "dataTypeRaw": "DATETIME(6)",
+      "nullable": true,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "C_TIMESTAMP     DATETIME(6)"
+    },
+    {
+      "id": "fld_563e15b2d7ba46ee",
+      "tableId": "tbl_73d0a163e77b46c4",
+      "name": "C_RAW",
+      "normalizedName": "C_RAW",
+      "ordinal": 16,
+      "dataTypeRaw": "VARBINARY(16)",
+      "nullable": true,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "C_RAW           VARBINARY(16)"
+    },
+    {
+      "id": "fld_abe5b2e57e98497f",
+      "tableId": "tbl_73d0a163e77b46c4",
+      "name": "C_NEGATIVE",
+      "normalizedName": "C_NEGATIVE",
+      "ordinal": 17,
+      "dataTypeRaw": "DECIMAL(12,2)",
+      "nullable": true,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "C_NEGATIVE      DECIMAL(12,2)"
+    },
+    {
+      "id": "fld_63df046cf2614cd2",
+      "tableId": "tbl_73d0a163e77b46c4",
+      "name": "C_ZERO",
+      "normalizedName": "C_ZERO",
+      "ordinal": 18,
+      "dataTypeRaw": "TINYINT",
+      "nullable": true,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "C_ZERO          TINYINT"
+    },
+    {
+      "id": "fld_e2d05d634539459d",
+      "tableId": "tbl_73d0a163e77b46c4",
+      "name": "C_UNICODE",
+      "normalizedName": "C_UNICODE",
+      "ordinal": 19,
+      "dataTypeRaw": "VARCHAR(60)",
+      "nullable": true,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "C_UNICODE       VARCHAR(60)"
+    },
+    {
+      "id": "fld_7083f616a2a94522",
+      "tableId": "tbl_73d0a163e77b46c4",
+      "name": "C_TEXT_LONG",
+      "normalizedName": "C_TEXT_LONG",
+      "ordinal": 20,
+      "dataTypeRaw": "VARCHAR(200)",
+      "nullable": true,
+      "hasDefault": false,
+      "defaultRaw": null,
+      "comment": "",
+      "definitionRaw": "C_TEXT_LONG     VARCHAR(200)"
+    }
+  ],
+  "primaryKeys": [
+    {
+      "id": "pk_e0bc3d08f8994769",
+      "tableId": "tbl_a58a3fc1a9654425",
+      "name": null,
+      "orderedColumns": [
+        {
+          "name": "job_id",
+          "normalizedName": "JOB_ID",
+          "ordinal": 1,
+          "fieldId": "fld_8b4fd5eb47ab48ca"
+        }
+      ],
+      "usingIndexName": null,
+      "definitionRaw": "PRIMARY KEY (job_id)",
+      "status": "ENABLED"
+    },
+    {
+      "id": "pk_4090a9a4912146db",
+      "tableId": "tbl_040678a8d5634373",
+      "name": null,
+      "orderedColumns": [
+        {
+          "name": "task_id",
+          "normalizedName": "TASK_ID",
+          "ordinal": 1,
+          "fieldId": "fld_b28666e431e1451e"
+        }
+      ],
+      "usingIndexName": null,
+      "definitionRaw": "PRIMARY KEY (task_id)",
+      "status": "ENABLED"
+    },
+    {
+      "id": "pk_cf03bc9909c1486d",
+      "tableId": "tbl_bd8ca9a850164121",
+      "name": null,
+      "orderedColumns": [
+        {
+          "name": "attempt_id",
+          "normalizedName": "ATTEMPT_ID",
+          "ordinal": 1,
+          "fieldId": "fld_b34cdb86733e4772"
+        }
+      ],
+      "usingIndexName": null,
+      "definitionRaw": "PRIMARY KEY (attempt_id)",
+      "status": "ENABLED"
+    },
+    {
+      "id": "pk_1128d47e11c04e0f",
+      "tableId": "tbl_60058ff9f5214434",
+      "name": null,
+      "orderedColumns": [
+        {
+          "name": "mapping_id",
+          "normalizedName": "MAPPING_ID",
+          "ordinal": 1,
+          "fieldId": "fld_7bc8e8d1bc6541a2"
+        }
+      ],
+      "usingIndexName": null,
+      "definitionRaw": "PRIMARY KEY (mapping_id)",
+      "status": "ENABLED"
+    },
+    {
+      "id": "pk_5eedfe2c6e2a443d",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": null,
+      "orderedColumns": [
+        {
+          "name": "sample_id",
+          "normalizedName": "SAMPLE_ID",
+          "ordinal": 1,
+          "fieldId": "fld_0c561ac81a8348d2"
+        }
+      ],
+      "usingIndexName": null,
+      "definitionRaw": "PRIMARY KEY (sample_id)",
+      "status": "ENABLED"
+    },
+    {
+      "id": "pk_249af06783b940e5",
+      "tableId": "tbl_df0909385eb4495f",
+      "name": null,
+      "orderedColumns": [
+        {
+          "name": "event_id",
+          "normalizedName": "EVENT_ID",
+          "ordinal": 1,
+          "fieldId": "fld_b41b3d3822884441"
+        }
+      ],
+      "usingIndexName": null,
+      "definitionRaw": "PRIMARY KEY (event_id)",
+      "status": "ENABLED"
+    },
+    {
+      "id": "pk_7825dbfdd1b84ce8",
+      "tableId": "tbl_73d0a163e77b46c4",
+      "name": null,
+      "orderedColumns": [
+        {
+          "name": "ID",
+          "normalizedName": "ID",
+          "ordinal": 1,
+          "fieldId": "fld_536520dbd15c4e56"
+        }
+      ],
+      "usingIndexName": null,
+      "definitionRaw": "PRIMARY KEY (ID)",
+      "status": "ENABLED"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "idx_5f8e1aec59a843d7",
+      "tableId": "tbl_a58a3fc1a9654425",
+      "name": "idx_sync_job_status_updated",
+      "schema": "invest",
+      "unique": false,
+      "indexType": "BTREE",
+      "orderedExpressions": [
+        {
+          "expression": "status",
+          "columnNormalized": "STATUS",
+          "ordinal": 1,
+          "direction": "ASC"
+        },
+        {
+          "expression": "updated_at",
+          "columnNormalized": "UPDATED_AT",
+          "ordinal": 2,
+          "direction": "ASC"
+        }
+      ],
+      "locality": "未指定",
+      "definitionRaw": "KEY idx_sync_job_status_updated (status, updated_at)",
+      "parseStatus": "ok"
+    },
+    {
+      "id": "idx_c6f1008ad9644bbb",
+      "tableId": "tbl_a58a3fc1a9654425",
+      "name": "idx_sync_job_created_at",
+      "schema": "invest",
+      "unique": false,
+      "indexType": "BTREE",
+      "orderedExpressions": [
+        {
+          "expression": "created_at",
+          "columnNormalized": "CREATED_AT",
+          "ordinal": 1,
+          "direction": "ASC"
+        }
+      ],
+      "locality": "未指定",
+      "definitionRaw": "KEY idx_sync_job_created_at (created_at)",
+      "parseStatus": "ok"
+    },
+    {
+      "id": "idx_85e18bafee4b4f9a",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "uk_sync_task_job_target",
+      "schema": "invest",
+      "unique": true,
+      "indexType": "BTREE",
+      "orderedExpressions": [
+        {
+          "expression": "job_id",
+          "columnNormalized": "JOB_ID",
+          "ordinal": 1,
+          "direction": "ASC"
+        },
+        {
+          "expression": "target_database",
+          "columnNormalized": "TARGET_DATABASE",
+          "ordinal": 2,
+          "direction": "ASC"
+        },
+        {
+          "expression": "target_table",
+          "columnNormalized": "TARGET_TABLE",
+          "ordinal": 3,
+          "direction": "ASC"
+        }
+      ],
+      "locality": "未指定",
+      "definitionRaw": "UNIQUE KEY uk_sync_task_job_target (job_id, target_database, target_table)",
+      "parseStatus": "ok"
+    },
+    {
+      "id": "idx_2ed2672d8a8d44ba",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "idx_sync_task_job_status_order",
+      "schema": "invest",
+      "unique": false,
+      "indexType": "BTREE",
+      "orderedExpressions": [
+        {
+          "expression": "job_id",
+          "columnNormalized": "JOB_ID",
+          "ordinal": 1,
+          "direction": "ASC"
+        },
+        {
+          "expression": "status",
+          "columnNormalized": "STATUS",
+          "ordinal": 2,
+          "direction": "ASC"
+        },
+        {
+          "expression": "task_order",
+          "columnNormalized": "TASK_ORDER",
+          "ordinal": 3,
+          "direction": "ASC"
+        }
+      ],
+      "locality": "未指定",
+      "definitionRaw": "KEY idx_sync_task_job_status_order (job_id, status, task_order)",
+      "parseStatus": "ok"
+    },
+    {
+      "id": "idx_e8b94737349a411d",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "idx_sync_task_target_status",
+      "schema": "invest",
+      "unique": false,
+      "indexType": "BTREE",
+      "orderedExpressions": [
+        {
+          "expression": "target_database",
+          "columnNormalized": "TARGET_DATABASE",
+          "ordinal": 1,
+          "direction": "ASC"
+        },
+        {
+          "expression": "target_table",
+          "columnNormalized": "TARGET_TABLE",
+          "ordinal": 2,
+          "direction": "ASC"
+        },
+        {
+          "expression": "status",
+          "columnNormalized": "STATUS",
+          "ordinal": 3,
+          "direction": "ASC"
+        }
+      ],
+      "locality": "未指定",
+      "definitionRaw": "KEY idx_sync_task_target_status (target_database, target_table, status)",
+      "parseStatus": "ok"
+    },
+    {
+      "id": "idx_1c234db02aac4550",
+      "tableId": "tbl_040678a8d5634373",
+      "name": "idx_sync_task_updated_at",
+      "schema": "invest",
+      "unique": false,
+      "indexType": "BTREE",
+      "orderedExpressions": [
+        {
+          "expression": "updated_at",
+          "columnNormalized": "UPDATED_AT",
+          "ordinal": 1,
+          "direction": "ASC"
+        }
+      ],
+      "locality": "未指定",
+      "definitionRaw": "KEY idx_sync_task_updated_at (updated_at)",
+      "parseStatus": "ok"
+    },
+    {
+      "id": "idx_e2fc6397cb554079",
+      "tableId": "tbl_bd8ca9a850164121",
+      "name": "uk_sync_attempt_task_no",
+      "schema": "invest",
+      "unique": true,
+      "indexType": "BTREE",
+      "orderedExpressions": [
+        {
+          "expression": "task_id",
+          "columnNormalized": "TASK_ID",
+          "ordinal": 1,
+          "direction": "ASC"
+        },
+        {
+          "expression": "attempt_no",
+          "columnNormalized": "ATTEMPT_NO",
+          "ordinal": 2,
+          "direction": "ASC"
+        }
+      ],
+      "locality": "未指定",
+      "definitionRaw": "UNIQUE KEY uk_sync_attempt_task_no (task_id, attempt_no)",
+      "parseStatus": "ok"
+    },
+    {
+      "id": "idx_5de1e2631b8641a7",
+      "tableId": "tbl_bd8ca9a850164121",
+      "name": "idx_sync_attempt_job_started",
+      "schema": "invest",
+      "unique": false,
+      "indexType": "BTREE",
+      "orderedExpressions": [
+        {
+          "expression": "job_id",
+          "columnNormalized": "JOB_ID",
+          "ordinal": 1,
+          "direction": "ASC"
+        },
+        {
+          "expression": "started_at",
+          "columnNormalized": "STARTED_AT",
+          "ordinal": 2,
+          "direction": "ASC"
+        }
+      ],
+      "locality": "未指定",
+      "definitionRaw": "KEY idx_sync_attempt_job_started (job_id, started_at)",
+      "parseStatus": "ok"
+    },
+    {
+      "id": "idx_c3bed18f08aa43a6",
+      "tableId": "tbl_bd8ca9a850164121",
+      "name": "idx_sync_attempt_task_started",
+      "schema": "invest",
+      "unique": false,
+      "indexType": "BTREE",
+      "orderedExpressions": [
+        {
+          "expression": "task_id",
+          "columnNormalized": "TASK_ID",
+          "ordinal": 1,
+          "direction": "ASC"
+        },
+        {
+          "expression": "started_at",
+          "columnNormalized": "STARTED_AT",
+          "ordinal": 2,
+          "direction": "ASC"
+        }
+      ],
+      "locality": "未指定",
+      "definitionRaw": "KEY idx_sync_attempt_task_started (task_id, started_at)",
+      "parseStatus": "ok"
+    },
+    {
+      "id": "idx_73e20aa442354461",
+      "tableId": "tbl_bd8ca9a850164121",
+      "name": "idx_sync_attempt_status_heartbeat",
+      "schema": "invest",
+      "unique": false,
+      "indexType": "BTREE",
+      "orderedExpressions": [
+        {
+          "expression": "status",
+          "columnNormalized": "STATUS",
+          "ordinal": 1,
+          "direction": "ASC"
+        },
+        {
+          "expression": "heartbeat_at",
+          "columnNormalized": "HEARTBEAT_AT",
+          "ordinal": 2,
+          "direction": "ASC"
+        }
+      ],
+      "locality": "未指定",
+      "definitionRaw": "KEY idx_sync_attempt_status_heartbeat (status, heartbeat_at)",
+      "parseStatus": "ok"
+    },
+    {
+      "id": "idx_a635c97aca1145c3",
+      "tableId": "tbl_60058ff9f5214434",
+      "name": "uk_sync_mapping_task_target",
+      "schema": "invest",
+      "unique": true,
+      "indexType": "BTREE",
+      "orderedExpressions": [
+        {
+          "expression": "task_id",
+          "columnNormalized": "TASK_ID",
+          "ordinal": 1,
+          "direction": "ASC"
+        },
+        {
+          "expression": "target_column",
+          "columnNormalized": "TARGET_COLUMN",
+          "ordinal": 2,
+          "direction": "ASC"
+        }
+      ],
+      "locality": "未指定",
+      "definitionRaw": "UNIQUE KEY uk_sync_mapping_task_target (task_id, target_column)",
+      "parseStatus": "ok"
+    },
+    {
+      "id": "idx_1dd364c02d2948e5",
+      "tableId": "tbl_60058ff9f5214434",
+      "name": "idx_sync_mapping_task_order",
+      "schema": "invest",
+      "unique": false,
+      "indexType": "BTREE",
+      "orderedExpressions": [
+        {
+          "expression": "task_id",
+          "columnNormalized": "TASK_ID",
+          "ordinal": 1,
+          "direction": "ASC"
+        },
+        {
+          "expression": "mapping_order",
+          "columnNormalized": "MAPPING_ORDER",
+          "ordinal": 2,
+          "direction": "ASC"
+        }
+      ],
+      "locality": "未指定",
+      "definitionRaw": "KEY idx_sync_mapping_task_order (task_id, mapping_order)",
+      "parseStatus": "ok"
+    },
+    {
+      "id": "idx_6e47e38930884c51",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": "idx_sync_perf_task_sample",
+      "schema": "invest",
+      "unique": false,
+      "indexType": "BTREE",
+      "orderedExpressions": [
+        {
+          "expression": "task_id",
+          "columnNormalized": "TASK_ID",
+          "ordinal": 1,
+          "direction": "ASC"
+        },
+        {
+          "expression": "sample_id",
+          "columnNormalized": "SAMPLE_ID",
+          "ordinal": 2,
+          "direction": "ASC"
+        }
+      ],
+      "locality": "未指定",
+      "definitionRaw": "KEY idx_sync_perf_task_sample (task_id, sample_id)",
+      "parseStatus": "ok"
+    },
+    {
+      "id": "idx_7a299aad7c154fd8",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": "idx_sync_perf_attempt_sample",
+      "schema": "invest",
+      "unique": false,
+      "indexType": "BTREE",
+      "orderedExpressions": [
+        {
+          "expression": "attempt_id",
+          "columnNormalized": "ATTEMPT_ID",
+          "ordinal": 1,
+          "direction": "ASC"
+        },
+        {
+          "expression": "sample_id",
+          "columnNormalized": "SAMPLE_ID",
+          "ordinal": 2,
+          "direction": "ASC"
+        }
+      ],
+      "locality": "未指定",
+      "definitionRaw": "KEY idx_sync_perf_attempt_sample (attempt_id, sample_id)",
+      "parseStatus": "ok"
+    },
+    {
+      "id": "idx_e70f193c49a34a89",
+      "tableId": "tbl_ded9fe42e5804040",
+      "name": "idx_sync_perf_job_time",
+      "schema": "invest",
+      "unique": false,
+      "indexType": "BTREE",
+      "orderedExpressions": [
+        {
+          "expression": "job_id",
+          "columnNormalized": "JOB_ID",
+          "ordinal": 1,
+          "direction": "ASC"
+        },
+        {
+          "expression": "sampled_at",
+          "columnNormalized": "SAMPLED_AT",
+          "ordinal": 2,
+          "direction": "ASC"
+        }
+      ],
+      "locality": "未指定",
+      "definitionRaw": "KEY idx_sync_perf_job_time (job_id, sampled_at)",
+      "parseStatus": "ok"
+    },
+    {
+      "id": "idx_5ccc227c60c3402a",
+      "tableId": "tbl_df0909385eb4495f",
+      "name": "idx_sync_event_job_time",
+      "schema": "invest",
+      "unique": false,
+      "indexType": "BTREE",
+      "orderedExpressions": [
+        {
+          "expression": "job_id",
+          "columnNormalized": "JOB_ID",
+          "ordinal": 1,
+          "direction": "ASC"
+        },
+        {
+          "expression": "created_at",
+          "columnNormalized": "CREATED_AT",
+          "ordinal": 2,
+          "direction": "ASC"
+        }
+      ],
+      "locality": "未指定",
+      "definitionRaw": "KEY idx_sync_event_job_time (job_id, created_at)",
+      "parseStatus": "ok"
+    },
+    {
+      "id": "idx_4c6fcff6fcef4441",
+      "tableId": "tbl_df0909385eb4495f",
+      "name": "idx_sync_event_task_time",
+      "schema": "invest",
+      "unique": false,
+      "indexType": "BTREE",
+      "orderedExpressions": [
+        {
+          "expression": "task_id",
+          "columnNormalized": "TASK_ID",
+          "ordinal": 1,
+          "direction": "ASC"
+        },
+        {
+          "expression": "created_at",
+          "columnNormalized": "CREATED_AT",
+          "ordinal": 2,
+          "direction": "ASC"
+        }
+      ],
+      "locality": "未指定",
+      "definitionRaw": "KEY idx_sync_event_task_time (task_id, created_at)",
+      "parseStatus": "ok"
+    },
+    {
+      "id": "idx_86cae48fed08453b",
+      "tableId": "tbl_df0909385eb4495f",
+      "name": "idx_sync_event_attempt_time",
+      "schema": "invest",
+      "unique": false,
+      "indexType": "BTREE",
+      "orderedExpressions": [
+        {
+          "expression": "attempt_id",
+          "columnNormalized": "ATTEMPT_ID",
+          "ordinal": 1,
+          "direction": "ASC"
+        },
+        {
+          "expression": "created_at",
+          "columnNormalized": "CREATED_AT",
+          "ordinal": 2,
+          "direction": "ASC"
+        }
+      ],
+      "locality": "未指定",
+      "definitionRaw": "KEY idx_sync_event_attempt_time (attempt_id, created_at)",
+      "parseStatus": "ok"
+    }
+  ],
+  "sqls": [
+    {
+      "id": "sql_77f14a8201eb4204",
+      "databaseId": "db_3252ed2366194f68",
+      "title": "协议表",
+      "content": "select * from invest.dd_sync_job_event",
+      "remark": "",
+      "tags": [
+        "协议主表"
+      ],
+      "unresolvedReferences": [],
+      "createdAt": "2026-12-19T03:24:57.009Z",
+      "updatedAt": "2026-12-19T03:24:57.009Z"
+    },
+    {
+      "id": "sql_ade5f91156be4f0c",
+      "databaseId": "db_3252ed2366194f68",
+      "title": "工资理财",
+      "content": "select * from  dd_sync_task_attempt",
+      "remark": "",
+      "tags": [
+        "工资理财",
+        "理财",
+        "工资"
+      ],
+      "unresolvedReferences": [],
+      "createdAt": "2026-12-19T03:32:07.557Z",
+      "updatedAt": "2026-12-19T03:32:07.557Z"
+    }
+  ],
+  "relations": [
+    {
+      "id": "rel_2fb161c158094054",
+      "tableId": "tbl_df0909385eb4495f",
+      "sqlId": "sql_77f14a8201eb4204",
+      "source": "auto",
+      "state": "active"
+    },
+    {
+      "id": "rel_6e56c46b5233431c",
+      "tableId": "tbl_bd8ca9a850164121",
+      "sqlId": "sql_ade5f91156be4f0c",
+      "source": "auto",
+      "state": "active"
+    }
+  ],
+  "ddlStatements": [
+    {
+      "id": "ddl_9987889331ec4a82",
+      "tableId": "tbl_a58a3fc1a9654425",
+      "batchId": "batch_e2e07d4cdc754183",
+      "ordinal": 1,
+      "rawText": "CREATE TABLE IF NOT EXISTS dd_sync_job (\n    job_id                  VARCHAR(64)  NOT NULL COMMENT '批量作业ID，建议使用UUID',\n    job_name                VARCHAR(200) NOT NULL COMMENT '作业名称',\n    status                  VARCHAR(32)  NOT NULL COMMENT 'PENDING/RUNNING/PAUSE_REQUESTED/PAUSED/CANCEL_REQUESTED/CANCELLED/PARTIAL_SUCCESS/SUCCESS/FAILED',\n    pause_requested         TINYINT      NOT NULL DEFAULT 0 COMMENT '1表示暂停后续待执行表任务',\n    cancel_requested        TINYINT      NOT NULL DEFAULT 0 COMMENT '1表示取消整个批量作业',\n    max_parallel_tasks      INT          NOT NULL DEFAULT 4 COMMENT '同时执行的表任务数',\n    total_tasks             INT          NOT NULL DEFAULT 0 COMMENT '表任务总数，仅作展示快照',\n    created_by              VARCHAR(128)          DEFAULT NULL COMMENT '创建人',\n    created_at              DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),\n    started_at              DATETIME(3)           DEFAULT NULL,\n    finished_at             DATETIME(3)           DEFAULT NULL,\n    updated_at              DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),\n    elapsed_ms              BIGINT       NOT NULL DEFAULT 0 COMMENT '累计执行毫秒数',\n    worker_id               VARCHAR(128)          DEFAULT NULL COMMENT '当前调度实例标识',\n    heartbeat_at            DATETIME(3)           DEFAULT NULL COMMENT '调度器心跳，用于识别应用异常退出',\n    version_no              BIGINT       NOT NULL DEFAULT 0 COMMENT '乐观锁版本号',\n    last_error_code         VARCHAR(128)          DEFAULT NULL,\n    last_error_message      TEXT                  NULL,\n    config_json             LONGTEXT              NULL COMMENT '作业级扩展配置JSON',\n    PRIMARY KEY (job_id),\n    KEY idx_sync_job_status_updated (status, updated_at),\n    KEY idx_sync_job_created_at (created_at)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='大表同步批量作业'",
+      "statementType": "CREATE_TABLE",
+      "parseStatus": "ok",
+      "warnings": [],
+      "position": {
+        "line": 12,
+        "col": 1
+      },
+      "sourceText": "\n\nCREATE TABLE IF NOT EXISTS dd_sync_job (\n    job_id                  VARCHAR(64)  NOT NULL COMMENT '批量作业ID，建议使用UUID',\n    job_name                VARCHAR(200) NOT NULL COMMENT '作业名称',\n    status                  VARCHAR(32)  NOT NULL COMMENT 'PENDING/RUNNING/PAUSE_REQUESTED/PAUSED/CANCEL_REQUESTED/CANCELLED/PARTIAL_SUCCESS/SUCCESS/FAILED',\n    pause_requested         TINYINT      NOT NULL DEFAULT 0 COMMENT '1表示暂停后续待执行表任务',\n    cancel_requested        TINYINT      NOT NULL DEFAULT 0 COMMENT '1表示取消整个批量作业',\n    max_parallel_tasks      INT          NOT NULL DEFAULT 4 COMMENT '同时执行的表任务数',\n    total_tasks             INT          NOT NULL DEFAULT 0 COMMENT '表任务总数，仅作展示快照',\n    created_by              VARCHAR(128)          DEFAULT NULL COMMENT '创建人',\n    created_at              DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),\n    started_at              DATETIME(3)           DEFAULT NULL,\n    finished_at             DATETIME(3)           DEFAULT NULL,\n    updated_at              DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),\n    elapsed_ms              BIGINT       NOT NULL DEFAULT 0 COMMENT '累计执行毫秒数',\n    worker_id               VARCHAR(128)          DEFAULT NULL COMMENT '当前调度实例标识',\n    heartbeat_at            DATETIME(3)           DEFAULT NULL COMMENT '调度器心跳，用于识别应用异常退出',\n    version_no              BIGINT       NOT NULL DEFAULT 0 COMMENT '乐观锁版本号',\n    last_error_code         VARCHAR(128)          DEFAULT NULL,\n    last_error_message      TEXT                  NULL,\n    config_json             LONGTEXT              NULL COMMENT '作业级扩展配置JSON',\n    PRIMARY KEY (job_id),\n    KEY idx_sync_job_status_updated (status, updated_at),\n    KEY idx_sync_job_created_at (created_at)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='大表同步批量作业';",
+      "importedAt": "2026-12-19T03:22:31.975Z"
+    },
+    {
+      "id": "ddl_fb2957e536134fde",
+      "tableId": "tbl_040678a8d5634373",
+      "batchId": "batch_e2e07d4cdc754183",
+      "ordinal": 2,
+      "rawText": "CREATE TABLE IF NOT EXISTS dd_sync_task (\n    task_id                 VARCHAR(64)  NOT NULL COMMENT '表任务ID',\n    job_id                  VARCHAR(64)  NOT NULL COMMENT '所属批量作业ID',\n    task_order              INT          NOT NULL DEFAULT 0 COMMENT '同一作业内的执行顺序',\n    source_sql              LONGTEXT     NOT NULL COMMENT '应用根据Oracle表名和字段映射生成的源查询SQL',\n    source_schema           VARCHAR(128)          DEFAULT NULL,\n    source_table            VARCHAR(128)          DEFAULT NULL COMMENT '复杂SQL无法识别时允许为空',\n    target_database         VARCHAR(128) NOT NULL COMMENT 'OceanBase/MySQL目标数据库',\n    target_table            VARCHAR(128) NOT NULL COMMENT '目标表名',\n    status                  VARCHAR(32)  NOT NULL COMMENT 'PENDING/CHECKING/DELETING/LOADING/VERIFYING/SUCCESS/FAILED/CANCELLED/INTERRUPTED',\n    stage                   VARCHAR(32)  NOT NULL DEFAULT 'PENDING' COMMENT '当前执行阶段',\n    target_data_state       VARCHAR(32)  NOT NULL DEFAULT 'UNCHANGED' COMMENT 'UNCHANGED/DELETING/EMPTY/PARTIAL/COMPLETE/UNKNOWN',\n    allow_partial_data      TINYINT      NOT NULL DEFAULT 1 COMMENT '允许失败或取消后目标表保留部分数据',\n    mapping_confirmed       TINYINT      NOT NULL DEFAULT 0 COMMENT '字段映射是否已确认',\n    batch_size              INT          NOT NULL DEFAULT 5000 COMMENT '单次JDBC批量插入行数',\n    writer_parallelism      INT          NOT NULL DEFAULT 2 COMMENT '单表写入并行度',\n    source_expected_rows    BIGINT                DEFAULT NULL COMMENT '同步前源端精确或估算数量',\n    source_count_type       VARCHAR(16)  NOT NULL DEFAULT 'UNKNOWN' COMMENT 'ESTIMATED/UNKNOWN',\n    target_before_rows      BIGINT                DEFAULT NULL COMMENT '同步前目标数量',\n    cleanup_mode            VARCHAR(32)  NOT NULL DEFAULT 'AUTO_DELETE' COMMENT 'AUTO_DELETE/MANUAL_PRE_CLEAN',\n    preclean_checked_at     DATETIME(3)           DEFAULT NULL COMMENT '人工清理后的空表检查时间',\n    deleted_rows            BIGINT       NOT NULL DEFAULT 0,\n    read_rows               BIGINT       NOT NULL DEFAULT 0,\n    inserted_rows           BIGINT       NOT NULL DEFAULT 0,\n    rejected_rows           BIGINT       NOT NULL DEFAULT 0 COMMENT '转换或插入失败行数',\n    target_after_rows       BIGINT                DEFAULT NULL COMMENT '同步完成后的目标数量',\n    attempt_count           INT          NOT NULL DEFAULT 0,\n    latest_attempt_id       VARCHAR(64)           DEFAULT NULL,\n    created_at              DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),\n    started_at              DATETIME(3)           DEFAULT NULL,\n    finished_at             DATETIME(3)           DEFAULT NULL,\n    updated_at              DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),\n    elapsed_ms              BIGINT       NOT NULL DEFAULT 0,\n    last_error_code         VARCHAR(128)          DEFAULT NULL,\n    last_error_message      TEXT                  NULL,\n    options_json            LONGTEXT              NULL COMMENT '表任务扩展配置JSON',\n    PRIMARY KEY (task_id),\n    UNIQUE KEY uk_sync_task_job_target (job_id, target_database, target_table),\n    KEY idx_sync_task_job_status_order (job_id, status, task_order),\n    KEY idx_sync_task_target_status (target_database, target_table, status),\n    KEY idx_sync_task_updated_at (updated_at)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='大表同步的单表任务'",
+      "statementType": "CREATE_TABLE",
+      "parseStatus": "ok",
+      "warnings": [],
+      "position": {
+        "line": 37,
+        "col": 1
+      },
+      "sourceText": "\n\nCREATE TABLE IF NOT EXISTS dd_sync_task (\n    task_id                 VARCHAR(64)  NOT NULL COMMENT '表任务ID',\n    job_id                  VARCHAR(64)  NOT NULL COMMENT '所属批量作业ID',\n    task_order              INT          NOT NULL DEFAULT 0 COMMENT '同一作业内的执行顺序',\n    source_sql              LONGTEXT     NOT NULL COMMENT '应用根据Oracle表名和字段映射生成的源查询SQL',\n    source_schema           VARCHAR(128)          DEFAULT NULL,\n    source_table            VARCHAR(128)          DEFAULT NULL COMMENT '复杂SQL无法识别时允许为空',\n    target_database         VARCHAR(128) NOT NULL COMMENT 'OceanBase/MySQL目标数据库',\n    target_table            VARCHAR(128) NOT NULL COMMENT '目标表名',\n    status                  VARCHAR(32)  NOT NULL COMMENT 'PENDING/CHECKING/DELETING/LOADING/VERIFYING/SUCCESS/FAILED/CANCELLED/INTERRUPTED',\n    stage                   VARCHAR(32)  NOT NULL DEFAULT 'PENDING' COMMENT '当前执行阶段',\n    target_data_state       VARCHAR(32)  NOT NULL DEFAULT 'UNCHANGED' COMMENT 'UNCHANGED/DELETING/EMPTY/PARTIAL/COMPLETE/UNKNOWN',\n    allow_partial_data      TINYINT      NOT NULL DEFAULT 1 COMMENT '允许失败或取消后目标表保留部分数据',\n    mapping_confirmed       TINYINT      NOT NULL DEFAULT 0 COMMENT '字段映射是否已确认',\n    batch_size              INT          NOT NULL DEFAULT 5000 COMMENT '单次JDBC批量插入行数',\n    writer_parallelism      INT          NOT NULL DEFAULT 2 COMMENT '单表写入并行度',\n    source_expected_rows    BIGINT                DEFAULT NULL COMMENT '同步前源端精确或估算数量',\n    source_count_type       VARCHAR(16)  NOT NULL DEFAULT 'UNKNOWN' COMMENT 'ESTIMATED/UNKNOWN',\n    target_before_rows      BIGINT                DEFAULT NULL COMMENT '同步前目标数量',\n    cleanup_mode            VARCHAR(32)  NOT NULL DEFAULT 'AUTO_DELETE' COMMENT 'AUTO_DELETE/MANUAL_PRE_CLEAN',\n    preclean_checked_at     DATETIME(3)           DEFAULT NULL COMMENT '人工清理后的空表检查时间',\n    deleted_rows            BIGINT       NOT NULL DEFAULT 0,\n    read_rows               BIGINT       NOT NULL DEFAULT 0,\n    inserted_rows           BIGINT       NOT NULL DEFAULT 0,\n    rejected_rows           BIGINT       NOT NULL DEFAULT 0 COMMENT '转换或插入失败行数',\n    target_after_rows       BIGINT                DEFAULT NULL COMMENT '同步完成后的目标数量',\n    attempt_count           INT          NOT NULL DEFAULT 0,\n    latest_attempt_id       VARCHAR(64)           DEFAULT NULL,\n    created_at              DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),\n    started_at              DATETIME(3)           DEFAULT NULL,\n    finished_at             DATETIME(3)           DEFAULT NULL,\n    updated_at              DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),\n    elapsed_ms              BIGINT       NOT NULL DEFAULT 0,\n    last_error_code         VARCHAR(128)          DEFAULT NULL,\n    last_error_message      TEXT                  NULL,\n    options_json            LONGTEXT              NULL COMMENT '表任务扩展配置JSON',\n    PRIMARY KEY (task_id),\n    UNIQUE KEY uk_sync_task_job_target (job_id, target_database, target_table),\n    KEY idx_sync_task_job_status_order (job_id, status, task_order),\n    KEY idx_sync_task_target_status (target_database, target_table, status),\n    KEY idx_sync_task_updated_at (updated_at)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='大表同步的单表任务';",
+      "importedAt": "2026-12-19T03:22:31.975Z"
+    },
+    {
+      "id": "ddl_e6e0182d68504c84",
+      "tableId": "tbl_bd8ca9a850164121",
+      "batchId": "batch_e2e07d4cdc754183",
+      "ordinal": 3,
+      "rawText": "CREATE TABLE IF NOT EXISTS dd_sync_task_attempt (\n    attempt_id              VARCHAR(64)  NOT NULL COMMENT '单次执行ID',\n    task_id                 VARCHAR(64)  NOT NULL COMMENT '表任务ID',\n    job_id                  VARCHAR(64)  NOT NULL COMMENT '批量作业ID，冗余便于查询',\n    attempt_no              INT          NOT NULL COMMENT '从1开始的重试序号',\n    status                  VARCHAR(32)  NOT NULL COMMENT 'RUNNING/SUCCESS/FAILED/CANCELLED/INTERRUPTED',\n    stage                   VARCHAR(32)  NOT NULL DEFAULT 'CHECKING',\n    worker_id               VARCHAR(128)          DEFAULT NULL,\n    heartbeat_at            DATETIME(3)           DEFAULT NULL,\n    started_at              DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),\n    finished_at             DATETIME(3)           DEFAULT NULL,\n    elapsed_ms              BIGINT       NOT NULL DEFAULT 0,\n    source_expected_rows    BIGINT                DEFAULT NULL,\n    target_before_rows      BIGINT                DEFAULT NULL,\n    deleted_rows            BIGINT       NOT NULL DEFAULT 0,\n    read_rows               BIGINT       NOT NULL DEFAULT 0,\n    inserted_rows           BIGINT       NOT NULL DEFAULT 0,\n    rejected_rows           BIGINT       NOT NULL DEFAULT 0,\n    target_after_rows       BIGINT                DEFAULT NULL,\n    committed_batches       BIGINT       NOT NULL DEFAULT 0 COMMENT '已提交批次数',\n    checkpoint_json         LONGTEXT              NULL COMMENT '诊断检查点；第一版重试仍从头同步',\n    error_code              VARCHAR(128)          DEFAULT NULL,\n    error_message           TEXT                  NULL,\n    error_detail            LONGTEXT              NULL,\n    PRIMARY KEY (attempt_id),\n    UNIQUE KEY uk_sync_attempt_task_no (task_id, attempt_no),\n    KEY idx_sync_attempt_job_started (job_id, started_at),\n    KEY idx_sync_attempt_task_started (task_id, started_at),\n    KEY idx_sync_attempt_status_heartbeat (status, heartbeat_at)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='单表任务执行及重试历史'",
+      "statementType": "CREATE_TABLE",
+      "parseStatus": "ok",
+      "warnings": [],
+      "position": {
+        "line": 80,
+        "col": 1
+      },
+      "sourceText": "\n\nCREATE TABLE IF NOT EXISTS dd_sync_task_attempt (\n    attempt_id              VARCHAR(64)  NOT NULL COMMENT '单次执行ID',\n    task_id                 VARCHAR(64)  NOT NULL COMMENT '表任务ID',\n    job_id                  VARCHAR(64)  NOT NULL COMMENT '批量作业ID，冗余便于查询',\n    attempt_no              INT          NOT NULL COMMENT '从1开始的重试序号',\n    status                  VARCHAR(32)  NOT NULL COMMENT 'RUNNING/SUCCESS/FAILED/CANCELLED/INTERRUPTED',\n    stage                   VARCHAR(32)  NOT NULL DEFAULT 'CHECKING',\n    worker_id               VARCHAR(128)          DEFAULT NULL,\n    heartbeat_at            DATETIME(3)           DEFAULT NULL,\n    started_at              DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),\n    finished_at             DATETIME(3)           DEFAULT NULL,\n    elapsed_ms              BIGINT       NOT NULL DEFAULT 0,\n    source_expected_rows    BIGINT                DEFAULT NULL,\n    target_before_rows      BIGINT                DEFAULT NULL,\n    deleted_rows            BIGINT       NOT NULL DEFAULT 0,\n    read_rows               BIGINT       NOT NULL DEFAULT 0,\n    inserted_rows           BIGINT       NOT NULL DEFAULT 0,\n    rejected_rows           BIGINT       NOT NULL DEFAULT 0,\n    target_after_rows       BIGINT                DEFAULT NULL,\n    committed_batches       BIGINT       NOT NULL DEFAULT 0 COMMENT '已提交批次数',\n    checkpoint_json         LONGTEXT              NULL COMMENT '诊断检查点；第一版重试仍从头同步',\n    error_code              VARCHAR(128)          DEFAULT NULL,\n    error_message           TEXT                  NULL,\n    error_detail            LONGTEXT              NULL,\n    PRIMARY KEY (attempt_id),\n    UNIQUE KEY uk_sync_attempt_task_no (task_id, attempt_no),\n    KEY idx_sync_attempt_job_started (job_id, started_at),\n    KEY idx_sync_attempt_task_started (task_id, started_at),\n    KEY idx_sync_attempt_status_heartbeat (status, heartbeat_at)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='单表任务执行及重试历史';",
+      "importedAt": "2026-12-19T03:22:31.975Z"
+    },
+    {
+      "id": "ddl_51e4c824f4844f94",
+      "tableId": "tbl_60058ff9f5214434",
+      "batchId": "batch_e2e07d4cdc754183",
+      "ordinal": 4,
+      "rawText": "CREATE TABLE IF NOT EXISTS dd_sync_column_mapping (\n    mapping_id              BIGINT       NOT NULL AUTO_INCREMENT,\n    task_id                 VARCHAR(64)  NOT NULL COMMENT '表任务ID',\n    mapping_order           INT          NOT NULL DEFAULT 0,\n    source_column           VARCHAR(128)          DEFAULT NULL COMMENT 'Oracle查询结果字段；使用默认值时可为空',\n    target_column           VARCHAR(128) NOT NULL COMMENT '目标字段',\n    source_type_name        VARCHAR(128)          DEFAULT NULL,\n    source_jdbc_type        INT                   DEFAULT NULL,\n    target_type_name        VARCHAR(128)          DEFAULT NULL,\n    target_jdbc_type        INT                   DEFAULT NULL,\n    conversion_strategy     VARCHAR(32)  NOT NULL DEFAULT 'DIRECT' COMMENT 'DIRECT/BUILT_IN/DEFAULT_VALUE/CONSTANT/SKIP',\n    constant_value          LONGTEXT              NULL,\n    enabled                 TINYINT      NOT NULL DEFAULT 1,\n    compatibility_status    VARCHAR(32)  NOT NULL DEFAULT 'UNKNOWN' COMMENT 'COMPATIBLE/CONVERTIBLE/INCOMPATIBLE/UNKNOWN',\n    warning_message         VARCHAR(1000)         DEFAULT NULL,\n    created_at              DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),\n    updated_at              DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),\n    PRIMARY KEY (mapping_id),\n    UNIQUE KEY uk_sync_mapping_task_target (task_id, target_column),\n    KEY idx_sync_mapping_task_order (task_id, mapping_order)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='同步字段映射'",
+      "statementType": "CREATE_TABLE",
+      "parseStatus": "ok",
+      "warnings": [],
+      "position": {
+        "line": 111,
+        "col": 1
+      },
+      "sourceText": "\n\nCREATE TABLE IF NOT EXISTS dd_sync_column_mapping (\n    mapping_id              BIGINT       NOT NULL AUTO_INCREMENT,\n    task_id                 VARCHAR(64)  NOT NULL COMMENT '表任务ID',\n    mapping_order           INT          NOT NULL DEFAULT 0,\n    source_column           VARCHAR(128)          DEFAULT NULL COMMENT 'Oracle查询结果字段；使用默认值时可为空',\n    target_column           VARCHAR(128) NOT NULL COMMENT '目标字段',\n    source_type_name        VARCHAR(128)          DEFAULT NULL,\n    source_jdbc_type        INT                   DEFAULT NULL,\n    target_type_name        VARCHAR(128)          DEFAULT NULL,\n    target_jdbc_type        INT                   DEFAULT NULL,\n    conversion_strategy     VARCHAR(32)  NOT NULL DEFAULT 'DIRECT' COMMENT 'DIRECT/BUILT_IN/DEFAULT_VALUE/CONSTANT/SKIP',\n    constant_value          LONGTEXT              NULL,\n    enabled                 TINYINT      NOT NULL DEFAULT 1,\n    compatibility_status    VARCHAR(32)  NOT NULL DEFAULT 'UNKNOWN' COMMENT 'COMPATIBLE/CONVERTIBLE/INCOMPATIBLE/UNKNOWN',\n    warning_message         VARCHAR(1000)         DEFAULT NULL,\n    created_at              DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),\n    updated_at              DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),\n    PRIMARY KEY (mapping_id),\n    UNIQUE KEY uk_sync_mapping_task_target (task_id, target_column),\n    KEY idx_sync_mapping_task_order (task_id, mapping_order)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='同步字段映射';",
+      "importedAt": "2026-12-19T03:22:31.975Z"
+    },
+    {
+      "id": "ddl_1b6424cc0b2d4d54",
+      "tableId": "tbl_ded9fe42e5804040",
+      "batchId": "batch_e2e07d4cdc754183",
+      "ordinal": 5,
+      "rawText": "CREATE TABLE IF NOT EXISTS dd_sync_performance_sample (\n    sample_id               BIGINT       NOT NULL AUTO_INCREMENT,\n    job_id                  VARCHAR(64)  NOT NULL,\n    task_id                 VARCHAR(64)  NOT NULL,\n    attempt_id              VARCHAR(64)  NOT NULL,\n    sampled_at              DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),\n    elapsed_ms              BIGINT       NOT NULL DEFAULT 0,\n    read_rows               BIGINT       NOT NULL DEFAULT 0,\n    inserted_rows           BIGINT       NOT NULL DEFAULT 0,\n    rejected_rows           BIGINT       NOT NULL DEFAULT 0,\n    committed_batches       BIGINT       NOT NULL DEFAULT 0,\n    read_rows_per_second    DECIMAL(16,2) NOT NULL DEFAULT 0,\n    write_rows_per_second   DECIMAL(16,2) NOT NULL DEFAULT 0,\n    queue_depth             INT          NOT NULL DEFAULT 0,\n    queue_capacity          INT          NOT NULL DEFAULT 0,\n    average_batch_ms        DECIMAL(16,2) NOT NULL DEFAULT 0,\n    reader_active_ms        BIGINT       NOT NULL DEFAULT 0,\n    reader_queue_wait_ms    BIGINT       NOT NULL DEFAULT 0,\n    writer_data_wait_ms     BIGINT       NOT NULL DEFAULT 0,\n    writer_bind_ms          BIGINT       NOT NULL DEFAULT 0,\n    writer_execute_ms       BIGINT       NOT NULL DEFAULT 0,\n    writer_commit_ms        BIGINT       NOT NULL DEFAULT 0,\n    jvm_used_mb             BIGINT       NOT NULL DEFAULT 0,\n    jvm_max_mb              BIGINT       NOT NULL DEFAULT 0,\n    process_cpu_percent     DECIMAL(6,2)          DEFAULT NULL,\n    system_cpu_percent      DECIMAL(6,2)          DEFAULT NULL,\n    bottleneck_type         VARCHAR(32)  NOT NULL DEFAULT 'WARMING_UP' COMMENT 'WARMING_UP/TARGET_WRITE/SOURCE_READ/JVM_MEMORY/APPLICATION_CPU/BALANCED',\n    bottleneck_detail       VARCHAR(1000)         DEFAULT NULL,\n    recommendation          VARCHAR(1000)         DEFAULT NULL,\n    PRIMARY KEY (sample_id),\n    KEY idx_sync_perf_task_sample (task_id, sample_id),\n    KEY idx_sync_perf_attempt_sample (attempt_id, sample_id),\n    KEY idx_sync_perf_job_time (job_id, sampled_at)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='大表同步性能采样及离线瓶颈判断'",
+      "statementType": "CREATE_TABLE",
+      "parseStatus": "ok",
+      "warnings": [],
+      "position": {
+        "line": 133,
+        "col": 1
+      },
+      "sourceText": "\n\nCREATE TABLE IF NOT EXISTS dd_sync_performance_sample (\n    sample_id               BIGINT       NOT NULL AUTO_INCREMENT,\n    job_id                  VARCHAR(64)  NOT NULL,\n    task_id                 VARCHAR(64)  NOT NULL,\n    attempt_id              VARCHAR(64)  NOT NULL,\n    sampled_at              DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),\n    elapsed_ms              BIGINT       NOT NULL DEFAULT 0,\n    read_rows               BIGINT       NOT NULL DEFAULT 0,\n    inserted_rows           BIGINT       NOT NULL DEFAULT 0,\n    rejected_rows           BIGINT       NOT NULL DEFAULT 0,\n    committed_batches       BIGINT       NOT NULL DEFAULT 0,\n    read_rows_per_second    DECIMAL(16,2) NOT NULL DEFAULT 0,\n    write_rows_per_second   DECIMAL(16,2) NOT NULL DEFAULT 0,\n    queue_depth             INT          NOT NULL DEFAULT 0,\n    queue_capacity          INT          NOT NULL DEFAULT 0,\n    average_batch_ms        DECIMAL(16,2) NOT NULL DEFAULT 0,\n    reader_active_ms        BIGINT       NOT NULL DEFAULT 0,\n    reader_queue_wait_ms    BIGINT       NOT NULL DEFAULT 0,\n    writer_data_wait_ms     BIGINT       NOT NULL DEFAULT 0,\n    writer_bind_ms          BIGINT       NOT NULL DEFAULT 0,\n    writer_execute_ms       BIGINT       NOT NULL DEFAULT 0,\n    writer_commit_ms        BIGINT       NOT NULL DEFAULT 0,\n    jvm_used_mb             BIGINT       NOT NULL DEFAULT 0,\n    jvm_max_mb              BIGINT       NOT NULL DEFAULT 0,\n    process_cpu_percent     DECIMAL(6,2)          DEFAULT NULL,\n    system_cpu_percent      DECIMAL(6,2)          DEFAULT NULL,\n    bottleneck_type         VARCHAR(32)  NOT NULL DEFAULT 'WARMING_UP' COMMENT 'WARMING_UP/TARGET_WRITE/SOURCE_READ/JVM_MEMORY/APPLICATION_CPU/BALANCED',\n    bottleneck_detail       VARCHAR(1000)         DEFAULT NULL,\n    recommendation          VARCHAR(1000)         DEFAULT NULL,\n    PRIMARY KEY (sample_id),\n    KEY idx_sync_perf_task_sample (task_id, sample_id),\n    KEY idx_sync_perf_attempt_sample (attempt_id, sample_id),\n    KEY idx_sync_perf_job_time (job_id, sampled_at)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='大表同步性能采样及离线瓶颈判断';",
+      "importedAt": "2026-12-19T03:22:31.975Z"
+    },
+    {
+      "id": "ddl_698ed9ebc63f4cee",
+      "tableId": "tbl_df0909385eb4495f",
+      "batchId": "batch_e2e07d4cdc754183",
+      "ordinal": 6,
+      "rawText": "CREATE TABLE IF NOT EXISTS dd_sync_job_event (\n    event_id                BIGINT       NOT NULL AUTO_INCREMENT,\n    job_id                  VARCHAR(64)  NOT NULL,\n    task_id                 VARCHAR(64)           DEFAULT NULL,\n    attempt_id              VARCHAR(64)           DEFAULT NULL,\n    event_type              VARCHAR(64)  NOT NULL COMMENT '状态变化、用户操作、错误等事件类型',\n    event_level             VARCHAR(16)  NOT NULL DEFAULT 'INFO' COMMENT 'INFO/WARN/ERROR',\n    message                 VARCHAR(2000)         DEFAULT NULL,\n    detail_json             LONGTEXT              NULL,\n    created_at              DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),\n    PRIMARY KEY (event_id),\n    KEY idx_sync_event_job_time (job_id, created_at),\n    KEY idx_sync_event_task_time (task_id, created_at),\n    KEY idx_sync_event_attempt_time (attempt_id, created_at)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='同步作业状态及审计事件'",
+      "statementType": "CREATE_TABLE",
+      "parseStatus": "ok",
+      "warnings": [],
+      "position": {
+        "line": 168,
+        "col": 1
+      },
+      "sourceText": "\n\nCREATE TABLE IF NOT EXISTS dd_sync_job_event (\n    event_id                BIGINT       NOT NULL AUTO_INCREMENT,\n    job_id                  VARCHAR(64)  NOT NULL,\n    task_id                 VARCHAR(64)           DEFAULT NULL,\n    attempt_id              VARCHAR(64)           DEFAULT NULL,\n    event_type              VARCHAR(64)  NOT NULL COMMENT '状态变化、用户操作、错误等事件类型',\n    event_level             VARCHAR(16)  NOT NULL DEFAULT 'INFO' COMMENT 'INFO/WARN/ERROR',\n    message                 VARCHAR(2000)         DEFAULT NULL,\n    detail_json             LONGTEXT              NULL,\n    created_at              DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),\n    PRIMARY KEY (event_id),\n    KEY idx_sync_event_job_time (job_id, created_at),\n    KEY idx_sync_event_task_time (task_id, created_at),\n    KEY idx_sync_event_attempt_time (attempt_id, created_at)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='同步作业状态及审计事件';",
+      "importedAt": "2026-12-19T03:22:31.975Z"
+    },
+    {
+      "id": "ddl_47829769fa5142c7",
+      "tableId": "tbl_73d0a163e77b46c4",
+      "batchId": "batch_67599907934a4d58",
+      "ordinal": 0,
+      "rawText": "CREATE TABLE T_MIG_5M_20COL_20260822 (\n    ID              DECIMAL(12,0) NOT NULL,\n    C_CHAR          CHAR(8),\n    C_VARCHAR       VARCHAR(40),\n    C_NCHAR         CHAR(8),\n    C_NVARCHAR      VARCHAR(40),\n    C_SMALL_INT     SMALLINT,\n    C_INT           INT,\n    C_BIG_INT       DECIMAL(19,0),\n    C_DECIMAL       DECIMAL(18,4),\n    C_NUMERIC       DECIMAL(30,8),\n    C_FLOAT         DOUBLE,\n    C_BINARY_FLOAT  FLOAT,\n    C_BINARY_DOUBLE DOUBLE,\n    C_DATE          DATETIME,\n    C_TIMESTAMP     DATETIME(6),\n    C_RAW           VARBINARY(16),\n    C_NEGATIVE      DECIMAL(12,2),\n    C_ZERO          TINYINT,\n    C_UNICODE       VARCHAR(60),\n    C_TEXT_LONG     VARCHAR(200),\n    PRIMARY KEY (ID)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin",
+      "statementType": "CREATE_TABLE",
+      "parseStatus": "ok",
+      "warnings": [],
+      "position": {
+        "line": 1,
+        "col": 1
+      },
+      "sourceText": "CREATE TABLE T_MIG_5M_20COL_20260822 (\n    ID              DECIMAL(12,0) NOT NULL,\n    C_CHAR          CHAR(8),\n    C_VARCHAR       VARCHAR(40),\n    C_NCHAR         CHAR(8),\n    C_NVARCHAR      VARCHAR(40),\n    C_SMALL_INT     SMALLINT,\n    C_INT           INT,\n    C_BIG_INT       DECIMAL(19,0),\n    C_DECIMAL       DECIMAL(18,4),\n    C_NUMERIC       DECIMAL(30,8),\n    C_FLOAT         DOUBLE,\n    C_BINARY_FLOAT  FLOAT,\n    C_BINARY_DOUBLE DOUBLE,\n    C_DATE          DATETIME,\n    C_TIMESTAMP     DATETIME(6),\n    C_RAW           VARBINARY(16),\n    C_NEGATIVE      DECIMAL(12,2),\n    C_ZERO          TINYINT,\n    C_UNICODE       VARCHAR(60),\n    C_TEXT_LONG     VARCHAR(200),\n    PRIMARY KEY (ID)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;",
+      "importedAt": "2026-12-19T03:29:38.156Z"
+    }
+  ],
+  "settings": {
+    "selectedDatabase": "ALL",
+    "backupEnabled": true,
+    "backupRetention": 7
+  }
+}
