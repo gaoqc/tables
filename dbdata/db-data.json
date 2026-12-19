@@ -2,11 +2,11 @@
   "metadata": {
     "schemaVersion": 1,
     "datasetId": "ds_000b0f103acc4e74",
-    "revision": 24,
-    "revisionId": "rev_6af7db1b1d7b4e6b",
-    "parentRevisionId": "rev_4aa10f9dacb24500",
-    "updatedAt": "2026-12-19T03:34:40.619Z",
-    "contentHash": "66a253163c31b85b"
+    "revision": 25,
+    "revisionId": "rev_fcc27bac5ff244e2",
+    "parentRevisionId": "rev_6af7db1b1d7b4e6b",
+    "updatedAt": "2026-12-19T03:47:56.271Z",
+    "contentHash": "1c66a9049ef71e25"
   },
   "databases": [
     {
@@ -2664,6 +2664,17 @@
       "unresolvedReferences": [],
       "createdAt": "2026-12-19T03:32:07.557Z",
       "updatedAt": "2026-12-19T03:32:07.557Z"
+    },
+    {
+      "id": "sql_2effeb7d8e154271",
+      "databaseId": "db_3252ed2366194f68",
+      "title": "协议表-生效",
+      "content": "select t.* from invest.dd_sync_job_event t",
+      "remark": "",
+      "tags": [],
+      "unresolvedReferences": [],
+      "createdAt": "2026-12-19T03:47:56.271Z",
+      "updatedAt": "2026-12-19T03:47:56.271Z"
     }
   ],
   "relations": [
@@ -2678,6 +2689,13 @@
       "id": "rel_6e56c46b5233431c",
       "tableId": "tbl_bd8ca9a850164121",
       "sqlId": "sql_ade5f91156be4f0c",
+      "source": "auto",
+      "state": "active"
+    },
+    {
+      "id": "rel_66d5680ed6204577",
+      "tableId": "tbl_df0909385eb4495f",
+      "sqlId": "sql_2effeb7d8e154271",
       "source": "auto",
       "state": "active"
     }

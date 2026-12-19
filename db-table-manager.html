@@ -185,6 +185,18 @@
   .search-results .card-body { font-size: 13px; }
   .search-results .code-box { font-size: 13px; }
 
+  /* Readable working size, aligned with the companion dedupText tool. */
+  body { font-family: "Trebuchet MS", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 15px; }
+  .btn, .select, .input { font-size: 14px; }
+  .btn-sm { font-size: 13px; }
+  .btn-xs { font-size: 12px; }
+  .nav-tab { font-size: 14px; }
+  .form-label { font-size: 14px; }
+  .form-hint, .text-muted { font-size: 13px; }
+  table.data-table { font-size: 14px; }
+  .code-box, .code-box-light, .textarea { font-size: 14px; line-height: 1.55; }
+  .badge, .tag-chip { font-size: 13px; }
+
   /* Highlights */
   mark.hl {
     background: #fef08a; color: #713f12; padding: 0 2px; border-radius: 2px; font-weight: 600;
@@ -2510,14 +2522,23 @@
           body.appendChild(el("div", { class: "text-muted" }, "暂无关联的常用 SQL"));
         } else {
           linkedSqls.forEach(s => {
-            const codeEl = el("div", { class: "code-box mt-2 hidden" }, renderSqlCode(s.content));
+            let expanded = linkedSqls.length === 1;
+            const codeEl = el("div", { class: "code-box mt-2" + (expanded ? "" : " hidden") },
+              renderSqlCode(s.content));
+            const toggleSql = () => {
+              expanded = !expanded;
+              codeEl.classList.toggle("hidden", !expanded);
+            };
             body.appendChild(el("div", { class: "card", style: { marginBottom: "8px" } },
               el("div", { class: "card-body" },
-                el("div", { class: "flex-between" },
+                el("div", { class: "flex-between", style: { cursor: "pointer" }, onClick: event => {
+                  if (event.target.closest("button")) return;
+                  toggleSql();
+                } },
                   el("div", { class: "flex-row" },
                     el("span", {
-                      style: { fontWeight: 700, color: "var(--primary)", cursor: "pointer" },
-                      onClick: () => codeEl.classList.toggle("hidden")
+                      style: { fontWeight: 700, color: "var(--primary)" },
+                      title: "点击标题行展开或收起 SQL"
                     }, s.title),
                     (s.tags || []).map(tag => el("span", { class: "tag-chip" }, tag))
                   ),
@@ -2717,31 +2738,38 @@
       const slice = sqls.slice(0, state.sqlPage * PAGE_SIZE);
       slice.forEach(s => {
         const { snippet, truncated } = getSnippetAroundMatch(s.content, keywords, 100);
-        const codeNode = el("div", { class: "code-box mt-2" }, renderHighlighted(snippet, keywords));
         const activeRels = state.relations.filter(r => r.sqlId === s.id && r.state === "active");
         const relNames = activeRels.map(r => {
           const tbl = state.tables.find(x => x.id === r.tableId);
           return tbl ? (tbl.schema ? `${tbl.schema}.${tbl.name}` : tbl.name) : null;
         }).filter(Boolean);
 
-        let expanded = false;
+        let expanded = sqls.length === 1;
+        const codeNode = el("div", { class: "code-box mt-2" + (expanded ? "" : " hidden") },
+          keywords.length && !expanded ? renderHighlighted(snippet, keywords) : renderSqlCode(expanded ? s.content : snippet, keywords));
+        const toggleExpanded = () => {
+          expanded = !expanded;
+          clearEl(codeNode);
+          codeNode.classList.toggle("hidden", !expanded);
+          if (!codeNode.classList.contains("hidden")) {
+            codeNode.appendChild(keywords.length && !expanded ? renderHighlighted(snippet, keywords) : renderSqlCode(expanded ? s.content : snippet, keywords));
+          }
+        };
         wrap.appendChild(el("div", { class: "card" },
           el("div", { class: "card-body" },
-            el("div", { class: "flex-between" },
+            el("div", { class: "flex-between", style: { cursor: "pointer" }, onClick: event => {
+              if (event.target.closest("button")) return;
+              toggleExpanded();
+            } },
               el("div", { class: "flex-row" },
-                el("span", { style: { fontWeight: 700 } }, renderHighlighted(s.title, keywords)),
+                el("span", { style: { fontWeight: 700 }, title: "点击标题区域展开或收起 SQL" }, renderHighlighted(s.title, keywords)),
                 (s.tags || []).map(tag => el("span", { class: "tag-chip" }, renderHighlighted(tag, keywords)))
               ),
               el("div", { class: "flex-row" },
                 truncated ? el("button", {
                   class: "btn btn-xs",
-                  onClick: (e) => {
-                    expanded = !expanded;
-                    clearEl(codeNode);
-                    codeNode.appendChild(keywords.length ? renderHighlighted(expanded ? s.content : snippet, keywords) : renderSqlCode(expanded ? s.content : snippet));
-                    e.target.textContent = expanded ? "收起" : "展开全文";
-                  }
-                }, "展开全文") : null,
+                  onClick: event => { event.stopPropagation(); toggleExpanded(); event.currentTarget.textContent = expanded ? "收起" : "展开全文"; }
+                }, expanded ? "收起" : "展开全文") : null,
                 el("button", { class: "btn btn-xs btn-primary", onClick: () => copyText(s.content, "SQL") }, "复制")
               )
             ),
