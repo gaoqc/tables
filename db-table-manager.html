@@ -1455,6 +1455,7 @@
     const { stmts, errors } = splitStatements(script);
     const results = [];
     const previousCreates = new Map();
+    let pendingScriptHeader = "";
     const prepared = stmts.map(stmt => ({ ...stmt, tokens: tokenize(stmt.raw) }));
     const mysql = prepared.some(({ tokens }) => tokens[0]?.upper === "SET" && tokens[1]?.upper === "NAMES");
     for (let i = 0; i < prepared.length; i++) {
@@ -1462,7 +1463,11 @@
       if (!tokens.length) continue;
       const head = tokens[0].upper || "";
 
-      if (head === "SET" && tokens[1]?.upper === "NAMES") continue;
+      if (head === "SET" && tokens[1]?.upper === "NAMES") {
+        const setStart = raw.search(/\bSET\s+NAMES\b/i);
+        pendingScriptHeader = setStart > 0 ? raw.slice(0, setStart).trim() : "";
+        continue;
+      }
       if (["INSERT", "UPDATE", "DELETE", "MERGE", "REPLACE"].includes(head)) {
         results.push({ ordinal: i, rawText: raw, type: "DML", operation: head,
           warnings: ["数据操作语句，仅保留原文，不影响表结构。"] });
@@ -1520,6 +1525,16 @@
       const start = source.start + script.slice(source.start, source.end).search(/\S/);
       result.position = getLineCol(script, start);
       result.sourceText = source.sourceText;
+    }
+    // A MySQL script often places its explanatory comments before SET NAMES.
+    // Keep that header with the first CREATE TABLE statement so the original
+    // context remains available when the table DDL is viewed or copied.
+    if (pendingScriptHeader) {
+      const firstCreate = results.find(result => result.type === "CREATE_TABLE");
+      if (firstCreate && !firstCreate.sourceText.includes(pendingScriptHeader)) {
+        firstCreate.sourceText = `${pendingScriptHeader}\n\n${firstCreate.sourceText}`;
+        firstCreate.rawText = firstCreate.sourceText.trim();
+      }
     }
     return { results, lexErrors: errors };
   }
@@ -1657,6 +1672,7 @@
     searchQuery: "",
     searchCategory: "all", // all | table | field | sql
     expandedTables: {}, // tableId -> activePanel (ddl|fields|pk|idx|sql|null)
+    fieldSort: {},
     tablePage: 1,
     fieldPage: 1,
     sqlPage: 1,
@@ -2418,6 +2434,22 @@
 
       // 2) Fields Panel
       if (activePanel === "fields") {
+        const sort = state.fieldSort[t.id];
+        const sortedFields = fields.slice();
+        if (sort) {
+          const value = field => sort.key === "ordinal" ? field.ordinal : sort.key === "required" ? (field.nullable === false ? 0 : field.nullable === true ? 1 : 2) : field[sort.key] || "";
+          sortedFields.sort((a, b) => {
+            const first = value(a), second = value(b);
+            const comparison = typeof first === "number" ? first - second : first.localeCompare(second, undefined, { numeric: true, sensitivity: "base" });
+            return comparison * sort.direction || a.ordinal - b.ordinal;
+          });
+        }
+        const sortHeader = (label, key) => el("th", {
+          "aria-sort": sort?.key === key ? (sort.direction === 1 ? "ascending" : "descending") : "none"
+        }, el("button", { class: "btn btn-xs", onClick: () => {
+          state.fieldSort[t.id] = { key, direction: sort?.key === key && sort.direction === 1 ? -1 : 1 };
+          refreshCard();
+        } }, label + (sort?.key === key ? (sort.direction === 1 ? " ↑" : " ↓") : " ↕")));
         const pkColSet = new Set();
         pks.forEach(p => (p.orderedColumns || []).forEach(c => pkColSet.add(c.normalizedName)));
         const idxCountByCol = new Map();
@@ -2429,11 +2461,11 @@
 
         const tbl = el("table", { class: "data-table" },
           el("thead", {}, el("tr", {},
-            el("th", {}, "序号"), el("th", {}, "字段名称"), el("th", {}, "字段类型"),
-            el("th", {}, "是否必填"), el("th", {}, "默认值"), el("th", {}, "主键"),
+            sortHeader("序号", "ordinal"), sortHeader("字段名称", "name"), sortHeader("字段类型", "dataTypeRaw"),
+            sortHeader("是否必填", "required"), el("th", {}, "默认值"), el("th", {}, "主键"),
             el("th", {}, "索引"), el("th", {}, "字段备注"), el("th", {}, "操作")
           )),
-          el("tbody", {}, fields.map(f => {
+          el("tbody", {}, sortedFields.map(f => {
             const reqText = f.nullable === false ? "是" : (f.nullable === true ? "否" : "未知");
             const reqCls = f.nullable === false ? "badge-red" : (f.nullable === true ? "badge-gray" : "badge-amber");
             const defText = f.hasDefault ? (f.defaultRaw === null ? "NULL" : f.defaultRaw) : "—";
@@ -2449,9 +2481,7 @@
               el("td", {}, idxCnt ? el("button", { class: "btn btn-xs badge-purple", onClick: () => { panelsByTable[t.id] = "idx"; refreshCard(); } }, idxCnt > 1 ? `IDX(${idxCnt})` : "IDX") : "—"),
               el("td", {}, f.comment || "—"),
               el("td", {},
-                el("button", { class: "btn btn-xs", onClick: () => copyText(f.name, "字段名") }, "名"),
-                " ",
-                el("button", { class: "btn btn-xs", onClick: () => copyText(f.definitionRaw, "字段定义") }, "定义")
+                el("button", { class: "btn btn-xs", onClick: () => editFieldComment(t.id, f.id) }, "修改备注")
               )
             );
           }))
@@ -3475,6 +3505,57 @@
         el("button", { class: "btn", onClick: doPreview }, "解析预览"),
         confirmButton
       ]
+    });
+  }
+
+  function editFieldComment(tableId, fieldId) {
+    const field = state.fields.find(item => item.id === fieldId);
+    const input = el("textarea", { class: "textarea", style: { width: "100%", height: "100px" }, value: field.comment || "" });
+    showModal({
+      title: `修改字段备注 · ${field.name}`,
+      body: input,
+      footer: [el("button", { class: "btn", onClick: closeModal }, "取消"),
+        el("button", { class: "btn btn-primary", onClick: async () => {
+          const table = state.tables.find(item => item.id === tableId);
+          const create = state.ddlStatements.find(item => item.tableId === tableId && item.statementType === "CREATE_TABLE");
+          if (!create) throw new Error("缺少原始建表 SQL，请先补充 DDL");
+          const comment = input.value.trim();
+          const literal = comment.replace(/'/g, "''");
+          const source = create.sourceText || create.rawText;
+          const mysql = /\bENGINE\s*=|\bCHARSET\s*=/i.test(create.rawText);
+          const column = field.definitionRaw;
+          if (!column || !source.includes(column)) throw new Error("原始字段定义已变更，请先检查建表 SQL");
+          const tokens = tokenize(column);
+          const marker = tokens.findIndex(token => token.upper === "COMMENT");
+          const end = marker >= 0 && tokens[marker + 1]?.type === "STR" ? tokens[marker + 1].end : null;
+          let updated = end ? column.slice(0, tokens[marker].start) + column.slice(end) : column;
+          if (mysql && comment) updated = updated.trimEnd() + ` COMMENT '${literal}'`;
+          const replacement = source.replace(column, () => updated);
+          create.sourceText = replacement;
+          create.rawText = (create.rawText || source).replace(column, () => updated);
+          field.definitionRaw = updated;
+          field.comment = comment;
+          state.ddlStatements = state.ddlStatements.filter(item => {
+            if (item.tableId !== tableId || item.statementType !== "COMMENT_COLUMN") return true;
+            return parseCommentStmt(item.rawText, table.schema || "")?.columnNormalized !== field.normalizedName;
+          });
+          if (!mysql && comment) {
+            const tableTokens = tokenize(create.rawText);
+            const tableAt = tableTokens.findIndex(token => token.upper === "TABLE");
+            let nameAt = tableAt + 1;
+            if (tableTokens[nameAt]?.upper === "IF") nameAt += 3;
+            const qualified = readQualifiedFromTokens(tableTokens, nameAt).raw;
+            const columnName = tokens[0].value;
+            const rawText = `COMMENT ON COLUMN ${qualified}.${columnName} IS '${literal}'`;
+            state.ddlStatements.push({ id: uid("ddl"), tableId, batchId: uid("edit"), ordinal: 0,
+              rawText, sourceText: rawText + ";", statementType: "COMMENT_COLUMN", parseStatus: "ok", warnings: [] });
+          }
+          table.updatedAt = nowIso();
+          await persistToIdb(true);
+          closeModal();
+          renderAll();
+          showToast("字段备注及建表 SQL 已更新", "ok");
+        } }, "保存备注")]
     });
   }
 
